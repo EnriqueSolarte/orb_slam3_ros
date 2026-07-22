@@ -6,7 +6,18 @@ set(ENV{PYTHONPATH} "/opt/ros/jazzy/lib/python3.12/site-packages/")
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/CMakeModules)
 
-set(PANGOLIN_ROOT "/media/q200/kike/orbslam3_ros_jazzy_ws/Pangolin/build")
+set(PANGOLIN_ROOT_DIR "" CACHE PATH "Path to the Pangolin source root")
+if(NOT PANGOLIN_ROOT_DIR AND DEFINED ENV{PANGOLIN_ROOT_DIR})
+  set(PANGOLIN_ROOT_DIR "$ENV{PANGOLIN_ROOT_DIR}" CACHE PATH "" FORCE)
+endif()
+
+if(NOT PANGOLIN_ROOT_DIR)
+  message(FATAL_ERROR "Set PANGOLIN_ROOT_DIR to the Pangolin source root.")
+endif()
+
+# Pangolin exports PangolinConfig.cmake from its build directory.
+set(Pangolin_DIR "${PANGOLIN_ROOT_DIR}/build" CACHE PATH
+    "Path to PangolinConfig.cmake" FORCE)
 
 # Default to C++14
 if(NOT CMAKE_CXX_STANDARD)
@@ -37,10 +48,10 @@ include_directories(
 link_directories(
   include
   ${ORB_SLAM3_ROOT_DIR}/lib
-  ${PANGOLIN_ROOT}
+  ${Pangolin_DIR}
 )
 
-set(CMAKE_INSTALL_RPATH "${ORB_SLAM3_ROOT_DIR}/lib;${PANGOLIN_ROOT}")
+set(CMAKE_INSTALL_RPATH "${ORB_SLAM3_ROOT_DIR}/lib;${Pangolin_DIR}")
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 add_executable(mono

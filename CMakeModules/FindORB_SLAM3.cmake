@@ -3,9 +3,15 @@
 # Once done this will define
 # You should ensure your ORB_SLAM3 can run correctly
 #
-# To help the search ORB_SLAM3_ROOT_DIR environment variable as the path to ORB_SLAM3 root folder
-#  e.g. `set( ORB_SLAM3_ROOT_DIR=~/ORB_SLAM3) `
-set(ORB_SLAM3_ROOT_DIR "/media/q200/kike/orbslam3_ros_jazzy_ws/ORB-SLAM3")
+# Set ORB_SLAM3_ROOT_DIR as a CMake cache variable or environment variable.
+set(ORB_SLAM3_ROOT_DIR "" CACHE PATH "Path to the ORB-SLAM3 source root")
+if(NOT ORB_SLAM3_ROOT_DIR AND DEFINED ENV{ORB_SLAM3_ROOT_DIR})
+  set(ORB_SLAM3_ROOT_DIR "$ENV{ORB_SLAM3_ROOT_DIR}" CACHE PATH "" FORCE)
+endif()
+
+if(NOT ORB_SLAM3_ROOT_DIR)
+  message(FATAL_ERROR "Set ORB_SLAM3_ROOT_DIR to the ORB-SLAM3 source root.")
+endif()
 
 # message(${ORB_SLAM3_ROOT_DIR})
 # message(${ORB_SLAM3_ROOT_DIR}/include)
