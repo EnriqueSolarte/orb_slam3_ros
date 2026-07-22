@@ -1,0 +1,140 @@
+%YAML:1.0
+
+# SMARTNav optitrack_flight_* ZED 2 stereo-inertial calibration.
+# Source: https://saxionmechatronics.github.io/smartnav-dataset/
+# The bag publishes 672x376 raw grayscale stereo images and raw IMU data.
+
+Camera.type: "PinHole"
+
+# Rectified left-camera intrinsics, derived from the published raw calibration.
+Camera.fx: 268.535824
+Camera.fy: 268.535824
+Camera.cx: 330.597122
+Camera.cy: 190.752735
+Camera.k1: 0.0
+Camera.k2: 0.0
+Camera.p1: 0.0
+Camera.p2: 0.0
+
+# Rectified right-camera intrinsics.
+Camera2.fx: 268.535824
+Camera2.fy: 268.535824
+Camera2.cx: 330.597122
+Camera2.cy: 190.752735
+Camera2.k1: 0.0
+Camera2.k2: 0.0
+Camera2.p1: 0.0
+Camera2.p2: 0.0
+
+# Left-to-right transform after rectification; baseline is 119.8715 mm.
+Tlr: !!opencv-matrix
+  rows: 3
+  cols: 4
+  dt: f
+  data: [1.0, 0.0, 0.0, 0.119871501,
+         0.0, 1.0, 0.0, 0.0,
+         0.0, 0.0, 1.0, 0.0]
+
+Camera.width: 672
+Camera.height: 376
+Camera.fps: 15.0
+Camera.RGB: 0
+Camera.imageScale: 1.0
+ThDepth: 40.0
+Camera.bf: 32.189796
+
+# IMU/body-to-left-camera transform. This is the inverse of SMARTNav's
+# published body_T_camleft matrix, matching ORB-SLAM3's Tbc convention.
+Tbc: !!opencv-matrix
+  rows: 4
+  cols: 4
+  dt: f
+  data: [-0.001579801, -0.999995004, -0.002737700, 0.021886239,
+          0.009978720,  0.002721802, -0.999946507, -0.000359683,
+          0.999948964, -0.001607035,  0.009974370, -0.025394543,
+          0.0,          0.0,          0.0,          1.0]
+
+# IMU noise values retain the wrapper's existing conservative defaults.
+IMU.NoiseGyro: 1e-3
+IMU.NoiseAcc: 1e-2
+IMU.GyroWalk: 1e-6
+IMU.AccWalk: 1e-4
+IMU.Frequency: 200
+InsertKFsWhenLost: 0
+
+# Raw-camera calibration and rectification maps. The runner enables
+# rectification, so these matrices must remain paired with the raw topics.
+LEFT.K: !!opencv-matrix
+  rows: 3
+  cols: 3
+  dt: d
+  data: [269.516269, 0.0, 336.395110,
+         0.0, 269.734233, 188.435176,
+         0.0, 0.0, 1.0]
+LEFT.D: !!opencv-matrix
+  rows: 1
+  cols: 4
+  dt: d
+  data: [-0.033552, 0.001859, 0.000599, -0.000901]
+LEFT.R: !!opencv-matrix
+  rows: 3
+  cols: 3
+  dt: d
+  data: [0.999998056, 0.001845527, 0.000694029,
+         -0.001845937, 0.999998122, 0.000590460,
+         -0.000692938, -0.000591740, 0.999999585]
+LEFT.P: !!opencv-matrix
+  rows: 3
+  cols: 4
+  dt: d
+  data: [268.535824, 0.0, 330.597122, 0.0,
+         0.0, 268.535824, 190.752735, 0.0,
+         0.0, 0.0, 1.0, 0.0]
+LEFT.width: 672
+LEFT.height: 376
+
+RIGHT.K: !!opencv-matrix
+  rows: 3
+  cols: 3
+  dt: d
+  data: [267.974614, 0.0, 331.883269,
+         0.0, 268.492424, 191.786323,
+         0.0, 0.0, 1.0]
+RIGHT.D: !!opencv-matrix
+  rows: 1
+  cols: 4
+  dt: d
+  data: [-0.033526, 0.000732, -0.000028, -0.001834]
+RIGHT.R: !!opencv-matrix
+  rows: 3
+  cols: 3
+  dt: d
+  data: [0.999999899, -0.000170318, 0.000415548,
+         0.000170563, 0.999999811, -0.000591065,
+         -0.000415447, 0.000591136, 0.999999739]
+RIGHT.P: !!opencv-matrix
+  rows: 3
+  cols: 4
+  dt: d
+  data: [268.535824, 0.0, 330.597122, 32.189796,
+         0.0, 268.535824, 190.752735, 0.0,
+         0.0, 0.0, 1.0, 0.0]
+RIGHT.width: 672
+RIGHT.height: 376
+
+ORBextractor.nFeatures: 1250
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0
