@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Run ORB-SLAM3 base stereo mode on a SMARTNav ROS 2 bag inside the Docker
-# runtime. The bag and optional settings file must be under this project root
-# so docker/docker_run.sh can expose them through its project bind mount.
-# Usage: ./run_smartnav_stereo.sh <bag-directory> [zed-settings.yaml] [playback-rate]
+# runtime. With no arguments, it downloads and uses SMARTNav's
+# optitrack_flight_1 bag at orbslam3_ros_ws/bags/. The bag and optional
+# settings file must be under this project root so docker/docker_run.sh can
+# expose them through its project bind mount.
+# Usage: ./run_smartnav_stereo.sh [bag-directory] [zed-settings.yaml] [playback-rate]
 
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 3 ]]; then
-  echo "Usage: $0 <bag-directory> [zed-settings.yaml] [playback-rate]" >&2
+if [[ $# -gt 3 ]]; then
+  echo "Usage: $0 [bag-directory] [zed-settings.yaml] [playback-rate]" >&2
   exit 2
 fi
 
@@ -16,17 +18,32 @@ package_root="$(cd -- "${script_directory}/.." && pwd)"
 workspace_root="$(cd -- "${package_root}/../.." && pwd)"
 project_root="$(cd -- "${workspace_root}/.." && pwd)"
 container_project_root="/workspace/orbslam3_ros_jazzy_ws"
-bag_directory="$(realpath -e "$1")"
-settings_file="$(realpath -e "${2:-${package_root}/config/stereo-inertial/SMARTNav_ZED2.yaml}")"
+default_bag_directory="${workspace_root}/bags/optitrack_flight_1"
+bag_argument="${1:-${default_bag_directory}}"
+settings_argument="${2:-${package_root}/config/stereo-inertial/SMARTNav_ZED2.yaml}"
 playback_rate="${3:-1.0}"
 vocabulary_file="${project_root}/ORB-SLAM3/Vocabulary/ORBvoc.txt"
 
-for required_path in "${bag_directory}" "${settings_file}" "${vocabulary_file}"; do
+if [[ "${bag_argument}" == "${default_bag_directory}" && ! -f "${default_bag_directory}/metadata.yaml" ]]; then
+  downloader="${script_directory}/download_smartnav_optitrack_flight_1_rosbag.sh"
+  if [[ ! -x "${downloader}" ]]; then
+    echo "Error: SMARTNav bag downloader is unavailable: ${downloader}" >&2
+    exit 1
+  fi
+
+  echo "SMARTNav bag is missing; downloading it into ${workspace_root}/bags..."
+  "${downloader}" "${workspace_root}/bags"
+fi
+
+for required_path in "${bag_argument}" "${settings_argument}" "${vocabulary_file}"; do
   if [[ ! -e "${required_path}" ]]; then
     echo "Error: required path does not exist: ${required_path}" >&2
     exit 1
   fi
 done
+
+bag_directory="$(realpath -e "${bag_argument}")"
+settings_file="$(realpath -e "${settings_argument}")"
 
 if [[ ! -f "${bag_directory}/metadata.yaml" ]]; then
   echo "Error: '${bag_directory}' is not a ROS 2 bag directory (metadata.yaml not found)." >&2
@@ -70,7 +87,10 @@ if [[ ! -f "${overlay_setup}" ]]; then
   echo "Error: run scripts/build.sh before starting SMARTNav playback." >&2
   exit 1
 fi
+# Colcon setup scripts also reference optional variables that may be unset.
+set +u
 source "${overlay_setup}"
+set -u
 
 cleanup() {
   if [[ -n "${slam_pid:-}" ]] && kill -0 "${slam_pid}" 2>/dev/null; then
