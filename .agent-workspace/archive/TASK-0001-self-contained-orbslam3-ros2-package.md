@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready for review
+Archived
 
 ## Objective
 
@@ -24,7 +24,7 @@ Transform the mounted-source ORB-SLAM3 ROS 2 development setup into a self-conta
 
 | Repository | Branch/worktree | Role | Current state |
 | --- | --- | --- | --- |
-| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` from `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; dependency/CMake implementation commit `2e14bbf`; documentation closure commit. |
+| `.` | merged into `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; integrated by merge commit `aa1ed59` on 2026-07-27. |
 
 ## Scope
 
@@ -82,6 +82,13 @@ Out of scope:
 
 Not parallel-safe. Repository layout, dependency pins, CMake paths, Docker build contexts, scripts, and documentation are coupled. No parallel implementation is authorized by this record.
 
+## Integration and closure
+
+- User approved merging TASK-0001 into `dev`, including `.gitignore` commit `53e0a76`, on 2026-07-27.
+- `dev` integrated the task branch through merge commit `aa1ed59` (`merge: complete TASK-0001 self-contained package`).
+- Post-merge verification: `git diff --check HEAD~1..HEAD` passed; `git submodule status` confirmed the pinned ORB-SLAM3 and Pangolin SHAs; `dev` was clean and seven commits ahead of `origin/dev` immediately after the local merge.
+- Git reported non-empty local submodule build directories while switching branches; nothing was removed and the committed submodule pointers were verified afterward.
+
 ## Next action
 
-Review the documentation closure commit and request explicit approval to merge the task branch into `dev`.
+None — archived after verified local integration. A remote push is intentionally not included in this task closure.
