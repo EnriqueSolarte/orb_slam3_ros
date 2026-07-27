@@ -10,7 +10,9 @@ if(NOT ORB_SLAM3_ROOT_DIR AND DEFINED ENV{ORB_SLAM3_ROOT_DIR})
 endif()
 
 if(NOT ORB_SLAM3_ROOT_DIR)
-  message(FATAL_ERROR "Set ORB_SLAM3_ROOT_DIR to the ORB-SLAM3 source root.")
+  get_filename_component(ORB_SLAM3_PACKAGE_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+  set(ORB_SLAM3_ROOT_DIR "${ORB_SLAM3_PACKAGE_ROOT}/third_party/ORB-SLAM3" CACHE PATH
+      "Path to the ORB-SLAM3 source root" FORCE)
 endif()
 
 # message(${ORB_SLAM3_ROOT_DIR})
