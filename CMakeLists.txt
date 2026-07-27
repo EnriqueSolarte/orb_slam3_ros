@@ -12,12 +12,16 @@ if(NOT PANGOLIN_ROOT_DIR AND DEFINED ENV{PANGOLIN_ROOT_DIR})
 endif()
 
 if(NOT PANGOLIN_ROOT_DIR)
-  message(FATAL_ERROR "Set PANGOLIN_ROOT_DIR to the Pangolin source root.")
+  set(PANGOLIN_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/Pangolin" CACHE PATH
+      "Path to the Pangolin source root" FORCE)
 endif()
 
 # Pangolin exports PangolinConfig.cmake from its build directory.
-set(Pangolin_DIR "${PANGOLIN_ROOT_DIR}/build" CACHE PATH
-    "Path to PangolinConfig.cmake" FORCE)
+set(Pangolin_DIR "" CACHE PATH "Path to PangolinConfig.cmake")
+if(NOT Pangolin_DIR)
+  set(Pangolin_DIR "${PANGOLIN_ROOT_DIR}/build" CACHE PATH
+      "Path to PangolinConfig.cmake" FORCE)
+endif()
 
 # Default to C++14
 if(NOT CMAKE_CXX_STANDARD)
@@ -33,9 +37,13 @@ find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(message_filters REQUIRED)
-find_package(Sophus REQUIRED)
-find_package(Pangolin REQUIRED)
 find_package(ORB_SLAM3 REQUIRED)
+# FindORB_SLAM3 derives Sophus_DIR from the selected ORB-SLAM3 tree unless an
+# explicit developer override was supplied.
+find_package(Sophus REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Sophus_DIR}")
+# Restrict discovery to the configured build directory so CMake does not
+# silently use an unrelated Pangolin installation from its package registry.
+find_package(Pangolin REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Pangolin_DIR}")
 find_package(OpenCV 4.6 REQUIRED)
 
 
