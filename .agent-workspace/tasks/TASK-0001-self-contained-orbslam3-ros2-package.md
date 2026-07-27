@@ -2,7 +2,7 @@
 
 ## Status
 
-In progress
+Ready for review
 
 ## Objective
 
@@ -10,7 +10,7 @@ Transform the mounted-source ORB-SLAM3 ROS 2 development setup into a self-conta
 
 ## Current verified state
 
-- Its dedicated task branch is `task/TASK-0001-self-contained-orbslam3-ros2-package`, created from the clean `dev` baseline at commit `db01ac1` and currently at `129d771` (`fix: use pinned local ORB-SLAM3 dependencies`).
+- Its dedicated task branch is `task/TASK-0001-self-contained-orbslam3-ros2-package`, created from the clean `dev` baseline at commit `db01ac1` and currently at `390a72f` (`docs: document mounted development workflow`).
 - `third_party/ORB-SLAM3` is committed as a submodule at `d7d179e5b711b855fcfbcd20bd272ed549ffbf00` from `https://github.com/EnriqueSolarte/ORB_SLAM3.git`.
 - `third_party/Pangolin` is committed as a submodule at `f55cb3e5e81cb7d58511fbc3ebadcf0610cae245` from `https://github.com/stevenlovegrove/Pangolin`.
 - CMake now defaults `ORB_SLAM3_ROOT_DIR` and `PANGOLIN_ROOT_DIR` to the pinned `third_party/` sources. Explicit cache or environment root overrides remain supported; Pangolin package discovery is restricted to the selected build directory.
@@ -24,7 +24,7 @@ Transform the mounted-source ORB-SLAM3 ROS 2 development setup into a self-conta
 
 | Repository | Branch/worktree | Role | Current state |
 | --- | --- | --- | --- |
-| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` from `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; dependency/CMake implementation commit `129d771`. |
+| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` from `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; dependency/CMake implementation commit `2e14bbf`; documentation closure commit `390a72f`. |
 
 ## Scope
 
@@ -34,33 +34,33 @@ In scope:
 - Pin ORB-SLAM3 and Pangolin in `third_party/` with documented commits and licenses.
 - Make CMake and helper scripts use repository-local dependencies by default while retaining explicit developer overrides.
 - Include ROS configuration, vocabulary, launch support, SMARTNav helpers, and Docker assets in the canonical repository.
-- Validate the mounted-source development container and deliver a source-independent runtime-image path.
+- Validate the mounted-source development container.
 - Document clean-clone build, run, bag, X11, GPU, and camera/USB contracts.
 
 Out of scope:
 
 - Changing ORB-SLAM3 algorithms or SLAM-node behavior.
 - Supporting additional ROS distributions or new sensor types.
+- Providing a baked runtime image without a source bind mount. The mounted-source image is the selected workflow; reconsider a standalone image only in a future deployment task.
 
 ## Acceptance criteria
 
 - A fresh recursive clone builds `orbslam3` and its camera-launch support without sibling ORB-SLAM3 or Pangolin checkouts.
 - The installed colcon overlay discovers and runs the ROS 2 packages.
 - Docker development runs from the canonical repository, with documented X11, NVIDIA, and USB/V4L requirements.
-- A runtime image can run the SMARTNav stereo demonstration without a source bind mount; only documented runtime data mounts are required.
 - Dependency pins and the full build/run workflow are documented and validated from a clean checkout.
 
 ## Plan provenance
 
-`PLANS.md`, Milestones 1–6: canonical workspace, pinned dependencies, self-contained build, Docker relocation, baked runtime image, and deployment documentation.
+`PLANS.md`, Milestones 1–4 and 6: canonical workspace, pinned dependencies, self-contained build, Docker relocation, and deployment documentation. Milestone 5 is deferred by the TASK-0001 mounted-source workflow decision.
 
 ## Validation
 
 - Repository baseline: `git status --short --branch` and `git remote -v` in the canonical repository.
-- Clean recursive-clone and colcon build validation.
-- `colcon list` and ROS package-discovery checks from the canonical workspace.
+- User-verified clean recursive-clone and colcon build validation on 2026-07-27; command log was not captured.
+- User-verified ROS package discovery from the running development container on 2026-07-27; the installed overlay was sourced and the expected packages were found.
 - Docker build/run validation including visualization, GPU, camera/USB, and SMARTNav bag playback.
-- Runtime-image validation with only runtime data mounts.
+- Runtime-image validation is deferred with Milestone 5; the supported image bind-mounts the development workspace.
 - Dependency-pin slice: `git submodule status` reports the approved ORB-SLAM3 and Pangolin SHAs; `git diff --cached --check` passed on 2026-07-27.
 - CMake-relocation slice: a fresh configuration populated `PANGOLIN_ROOT_DIR` with the canonical `third_party/Pangolin` path and did not use the previously discovered sibling Pangolin installation. Configuration stopped as expected because `third_party/Pangolin/build/PangolinConfig.cmake` has not been generated yet.
 - Sophus-resolution slice: on 2026-07-27, `cmake -P` loaded `FindORB_SLAM3.cmake`, found the repository-local ORB-SLAM3 library, and resolved `Sophus_DIR` to `third_party/ORB-SLAM3/Thirdparty/Sophus/build/SophusConfig.cmake`. After sourcing `/opt/ros/jazzy/setup.bash` in the development container, a clean configure completed successfully and its cache confirmed the repository-local Sophus and ORB-SLAM3 paths.
@@ -74,8 +74,8 @@ Out of scope:
 
 ## Documentation and ADR traceability
 
-- Update durable build/run documentation during the implementation task.
-- Record the canonical repository layout and dependency-pinning decision in an ADR before it becomes an implemented architectural decision.
+- `README.md` documents the supported recursive-clone, mounted-workspace Docker build/run, X11/GPU/USB, SMARTNav, and submodule contracts. Reason: make the supported workflow reproducible. Evidence: implementation scripts and user-verified clean-clone and in-container package-discovery checks on 2026-07-27.
+- `docs/adr/0001-pinned-dependencies-and-mounted-development.md` records the dependency pins and mounted-source Docker decision. Reason: preserve the intended reproducible development model. Evidence: pinned submodule SHAs, implementation commit `2e14bbf`, and user acceptance on 2026-07-27.
 - TASK-0001 migrated `AGENTS.md`, `active.md`, `PLANS.md`, and its task record into the canonical repository on 2026-07-27. Reason: make the authoritative task context available to development sessions using the canonical container workspace. Evidence: canonical coordination inventory and `git diff --cached --check` passed after migration.
 
 ## Parallel-work assessment
@@ -84,4 +84,4 @@ Not parallel-safe. Repository layout, dependency pins, CMake paths, Docker build
 
 ## Next action
 
-Perform a fresh recursive-clone build and package-discovery validation using only the canonical repository and its pinned submodules.
+Review the documentation closure commit and request explicit approval to merge the task branch into `dev`.

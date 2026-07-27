@@ -78,6 +78,10 @@ The development container runs from the canonical workspace only.
 
 ## Milestone 5 — Build the baked runtime image
 
+Status: deferred — TASK-0001 selected the mounted-source development image as
+the supported workflow on 2026-07-27. A standalone runtime image is a future
+deployment task if needed.
+
 ### Deliverable
 
 Create a multi-stage runtime image containing built artifacts, vocabulary, defaults, and runtime dependencies without a source bind mount.
@@ -92,6 +96,9 @@ Create a multi-stage runtime image containing built artifacts, vocabulary, defau
 Normal deployment does not require the prior multi-repository project root.
 
 ## Milestone 6 — Define deployment interface and documentation
+
+Status: complete — TASK-0001 documents the mounted-workspace build/run
+contract in `README.md` and records its design decision in ADR 0001.
 
 ### Deliverable
 
