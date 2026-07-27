@@ -10,7 +10,7 @@ Transform the mounted-source ORB-SLAM3 ROS 2 development setup into a self-conta
 
 ## Current verified state
 
-- Its dedicated task branch is `task/TASK-0001-self-contained-orbslam3-ros2-package`, created from the clean `dev` baseline at commit `db01ac1` and currently at `390a72f` (`docs: document mounted development workflow`).
+- Its dedicated task branch is `task/TASK-0001-self-contained-orbslam3-ros2-package`, created from the clean `dev` baseline at commit `db01ac1` and includes the dependency/CMake implementation and documentation closure commits.
 - `third_party/ORB-SLAM3` is committed as a submodule at `d7d179e5b711b855fcfbcd20bd272ed549ffbf00` from `https://github.com/EnriqueSolarte/ORB_SLAM3.git`.
 - `third_party/Pangolin` is committed as a submodule at `f55cb3e5e81cb7d58511fbc3ebadcf0610cae245` from `https://github.com/stevenlovegrove/Pangolin`.
 - CMake now defaults `ORB_SLAM3_ROOT_DIR` and `PANGOLIN_ROOT_DIR` to the pinned `third_party/` sources. Explicit cache or environment root overrides remain supported; Pangolin package discovery is restricted to the selected build directory.
@@ -24,7 +24,7 @@ Transform the mounted-source ORB-SLAM3 ROS 2 development setup into a self-conta
 
 | Repository | Branch/worktree | Role | Current state |
 | --- | --- | --- | --- |
-| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` from `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; dependency/CMake implementation commit `2e14bbf`; documentation closure commit `390a72f`. |
+| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` from `dev`; current worktree | Canonical implementation repository | Baseline at `db01ac1`; dependency/CMake implementation commit `2e14bbf`; documentation closure commit. |
 
 ## Scope
 
