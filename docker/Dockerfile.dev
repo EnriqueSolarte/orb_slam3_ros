@@ -1,0 +1,62 @@
+FROM osrf/ros:jazzy-desktop
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    NVIDIA_DRIVER_CAPABILITIES=graphics,utility \
+    WORKSPACE_ROOT=/workspace/orbslam3_ros_ws
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash-completion \
+    build-essential \
+    cmake \
+    git \
+    pkg-config \
+    python3-colcon-common-extensions \
+    libeigen3-dev \
+    libopencv-dev \
+    libssl-dev \
+    libgl1-mesa-dev \
+    libegl1-mesa-dev \
+    libglew-dev \
+    libepoxy-dev \
+    libx11-dev \
+    libxrandr-dev \
+    libxinerama-dev \
+    libxcursor-dev \
+    libxi-dev \
+    libxkbcommon-dev \
+    libwayland-dev \
+    libjpeg-dev \
+    libpng-dev \
+    libtiff-dev \
+    libavcodec-dev \
+    libavformat-dev \
+    libavutil-dev \
+    libswscale-dev \
+    ros-jazzy-cv-bridge \
+    ros-jazzy-message-filters \
+    ros-jazzy-realsense2-camera \
+    ros-jazzy-vision-opencv \
+    usbutils \
+    unzip \
+    v4l-utils \
+ && rm -rf /var/lib/apt/lists/*
+
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG RENDER_GID=992
+
+RUN groupadd --gid "${USER_GID}" ros \
+ && useradd --uid "${USER_UID}" --gid "${USER_GID}" --create-home --shell /bin/bash ros \
+ && if ! getent group "${RENDER_GID}" >/dev/null; then groupadd --gid "${RENDER_GID}" render; fi \
+ && usermod --append --groups "$(getent group "${RENDER_GID}" | cut --delimiter=: --fields=1)" ros
+
+COPY entrypoint.sh /usr/local/bin/orbslam3-entrypoint
+RUN chmod 0755 /usr/local/bin/orbslam3-entrypoint
+
+WORKDIR ${WORKSPACE_ROOT}
+USER ros
+
+ENTRYPOINT ["/usr/local/bin/orbslam3-entrypoint"]
+CMD ["bash"]

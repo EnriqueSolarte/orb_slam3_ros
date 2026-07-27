@@ -2,8 +2,8 @@
 # Run ORB-SLAM3 base stereo mode on a SMARTNav ROS 2 bag inside the Docker
 # runtime. With no arguments, it downloads and uses SMARTNav's
 # optitrack_flight_1 bag at orbslam3_ros_ws/bags/. The bag and optional
-# settings file must be under this project root so docker/docker_run.sh can
-# expose them through its project bind mount.
+# settings file must be under this workspace root so docker/docker_run.sh can
+# expose them through its workspace bind mount.
 # Usage: ./run_smartnav_stereo.sh [bag-directory] [zed-settings.yaml] [playback-rate]
 
 set -euo pipefail
@@ -16,13 +16,12 @@ fi
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 package_root="$(cd -- "${script_directory}/.." && pwd)"
 workspace_root="$(cd -- "${package_root}/../.." && pwd)"
-project_root="$(cd -- "${workspace_root}/.." && pwd)"
-container_project_root="/workspace/orbslam3_ros_jazzy_ws"
+container_workspace_root="/workspace/orbslam3_ros_ws"
 default_bag_directory="${workspace_root}/bags/optitrack_flight_1"
 bag_argument="${1:-${default_bag_directory}}"
 settings_argument="${2:-${package_root}/config/stereo-inertial/SMARTNav_ZED2.yaml}"
 playback_rate="${3:-1.0}"
-vocabulary_file="${project_root}/ORB-SLAM3/Vocabulary/ORBvoc.txt"
+vocabulary_file="${package_root}/third_party/ORB-SLAM3/Vocabulary/ORBvoc.txt"
 
 if [[ "${bag_argument}" == "${default_bag_directory}" && ! -f "${default_bag_directory}/metadata.yaml" ]]; then
   downloader="${script_directory}/download_smartnav_optitrack_flight_1_rosbag.sh"
@@ -53,18 +52,18 @@ fi
 to_container_path() {
   local host_path="$1"
   case "${host_path}" in
-    "${project_root}"/*)
-      printf '%s%s\n' "${container_project_root}" "${host_path#"${project_root}"}"
+    "${workspace_root}"/*)
+      printf '%s%s\n' "${container_workspace_root}" "${host_path#"${workspace_root}"}"
       ;;
     *)
-      echo "Error: '${host_path}' is outside the project bind mount: ${project_root}" >&2
+      echo "Error: '${host_path}' is outside the workspace bind mount: ${workspace_root}" >&2
       exit 1
       ;;
   esac
 }
 
-if [[ "${ORBSLAM3_CONTAINER:-}" != "1" ]]; then
-  docker_runner="${project_root}/docker/docker_run.sh"
+if [[ "${ORBSLAM3_CONTAINER:-}" != "1" && ! -f /.dockerenv ]]; then
+  docker_runner="${package_root}/docker/docker_run.sh"
   if [[ ! -x "${docker_runner}" ]]; then
     echo "Error: Docker runtime script is unavailable: ${docker_runner}" >&2
     exit 1
@@ -82,7 +81,7 @@ set +u
 source /opt/ros/jazzy/setup.bash
 set -u
 
-overlay_setup="${workspace_root}/install-container/setup.bash"
+overlay_setup="${workspace_root}/install/setup.bash"
 if [[ ! -f "${overlay_setup}" ]]; then
   echo "Error: run scripts/build.sh before starting SMARTNav playback." >&2
   exit 1
