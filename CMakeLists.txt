@@ -37,11 +37,13 @@ find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(message_filters REQUIRED)
-find_package(Sophus REQUIRED)
+find_package(ORB_SLAM3 REQUIRED)
+# FindORB_SLAM3 derives Sophus_DIR from the selected ORB-SLAM3 tree unless an
+# explicit developer override was supplied.
+find_package(Sophus REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Sophus_DIR}")
 # Restrict discovery to the configured build directory so CMake does not
 # silently use an unrelated Pangolin installation from its package registry.
 find_package(Pangolin REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Pangolin_DIR}")
-find_package(ORB_SLAM3 REQUIRED)
 find_package(OpenCV 4.6 REQUIRED)
 
 
