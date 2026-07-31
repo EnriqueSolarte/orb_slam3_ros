@@ -46,6 +46,8 @@ find_package(Sophus REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Sophus_DIR}")
 find_package(Pangolin REQUIRED CONFIG NO_DEFAULT_PATH PATHS "${Pangolin_DIR}")
 find_package(OpenCV 4.6 REQUIRED)
 
+include(CTest)
+
 
 include_directories(
   include
@@ -81,6 +83,23 @@ add_executable(stereo
 )
 ament_target_dependencies(stereo rclcpp sensor_msgs cv_bridge message_filters
 ORB_SLAM3 Pangolin OpenCV)
+
+add_library(stereo_camera_info_validator
+  src/stereo/stereo-camera-info-validator.cpp
+)
+ament_target_dependencies(stereo_camera_info_validator sensor_msgs OpenCV)
+target_link_libraries(stereo stereo_camera_info_validator)
+
+if(BUILD_TESTING)
+  add_executable(stereo_camera_info_validator_test
+    test/stereo_camera_info_validator_test.cpp
+  )
+  ament_target_dependencies(stereo_camera_info_validator_test sensor_msgs OpenCV)
+  target_link_libraries(stereo_camera_info_validator_test stereo_camera_info_validator)
+  add_test(NAME stereo_camera_info_validator_test
+    COMMAND stereo_camera_info_validator_test
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/double_sphere_stereo.yaml)
+endif()
 
 add_executable(stereo-inertial
   src/stereo-inertial/stereo-inertial.cpp

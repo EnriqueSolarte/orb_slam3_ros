@@ -74,10 +74,30 @@ python3 tools/kalibr_to_orbslam_ds.py \
   --right-camera cam2
 ```
 
-The generated YAML is a calibration artifact for the forthcoming native DS
-core support. The current vendored ORB-SLAM3 core does not yet recognize
-`Camera.type: "DoubleSphere"`, so do not use this file for tracking until that
-milestone is completed.
+The vendored core recognizes `Camera.type: "DoubleSphere"` for raw stereo
+tracking. DS has no rectification path: always pass `false` as `do_rectify`.
+
+### Run raw Double Sphere stereo
+
+The `stereo` executable keeps its three positional arguments and adds ROS 2
+parameters for the selected calibrated pair. For example:
+
+```bash
+ros2 run orbslam3 stereo /path/to/ORBvoc.txt \
+  config/stereo/multi_cam_ds_cam0_cam2.yaml false \
+  --ros-args \
+  -p left_image_topic:=/cam_0/image_raw \
+  -p right_image_topic:=/cam_2/image_raw \
+  -p left_camera_info_topic:=/cam_0/camera_info \
+  -p right_camera_info_topic:=/cam_2/camera_info \
+  -p sync_queue_size:=10
+```
+
+Before the first image pair reaches tracking, both CameraInfo streams must
+match the YAML `Camera.width`, `Camera.height`, `fx`, `fy`, `cx`, and `cy` for
+their respective cameras. A mismatch logs the field and blocks tracking. The
+node does not read, infer, or replace DS `xi`/`alpha` from CameraInfo: the
+settings YAML remains the calibration authority.
 
 ### Run and verify
 

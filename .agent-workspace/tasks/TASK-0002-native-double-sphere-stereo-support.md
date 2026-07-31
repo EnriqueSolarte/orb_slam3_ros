@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
-Current milestone: M4
-Last verified commit: `0f7a9b2`
+Current milestone: M5
+Last verified commit: `feat(M4): validate DS CameraInfo before tracking`
 Definition approval: approved 2026-07-30
 
 Architecture and milestones were approved on 2026-07-30. The user approved

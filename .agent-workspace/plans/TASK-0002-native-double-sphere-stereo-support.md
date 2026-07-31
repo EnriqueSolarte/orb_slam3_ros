@@ -5,8 +5,8 @@ Task: TASK-0002
 Status: in-progress
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only
-Plan revision: 4
-Current milestone: M4
+Plan revision: 5
+Current milestone: M5
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
 
@@ -30,8 +30,8 @@ The task is the durable goal and integration contract. This plan is the permanen
 | M1 | Configuration contract and Kalibr converter | `completed` | 2 | none | Converter and validation completed 2026-07-31. |
 | M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
 | M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
-| M4 | ROS metadata and topic integration | `in-progress` | 2 | M3 | M3 completed; sequential execution previously approved. |
-| M5 | Raw dataset evaluation | `pending` | 2 | M3, M4 | Generalized to a selected DS/fisheye pair 2026-07-31. |
+| M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit pending; package CTest and build passed. |
+| M5 | Raw dataset evaluation | `in-progress` | 3 | M3, M4 | M4 completed; sequential execution previously approved. |
 
 ## M1 — Configuration contract and Kalibr converter
 
@@ -259,8 +259,8 @@ edit before the coordinating record commit.
 
 ## M4 — ROS metadata and topic integration
 
-State: `in-progress`
-Revision: 2
+State: `completed`
+Revision: 3
 Depends on: M3
 
 ### Deliverable
@@ -284,10 +284,42 @@ Live ROS streams are bound to explicit YAML calibration without using CameraInfo
 
 CameraInfo cannot authoritatively carry DS `xi` and `alpha`; raw images remain unrectified.
 
+### Closeout (pre-commit)
+
+**What.** Parameterized image/CameraInfo topics and one-time DS CameraInfo
+validation were added to the stereo wrapper, with a focused test and README
+usage documentation.
+
+**Why.** An arbitrary calibrated pair cannot use hard-coded RealSense topics;
+CameraInfo must check, not replace, YAML DS calibration.
+
+**How.** The new validator compares YAML dimensions and `fx/fy/cx/cy` to
+CameraInfo width/height and K `[0,4,2,5]`, gates tracking until both pass, and
+blocks after a mismatch. It never reads CameraInfo distortion or `xi/alpha`.
+DS `do_rectify=true` fails early; legacy settings retain prior behavior.
+
+**Where.** `src/stereo/stereo-slam-node.*`, new validator header/source,
+CMake/test fixture/test source, and README in the root repository.
+
+**Evidence.** After sourcing `/opt/ros/jazzy/setup.bash` in
+`orb-slam3-ros-dev`, `colcon build --packages-select orbslam3
+--cmake-force-configure` and `ctest --test-dir build/orbslam3
+--output-on-failure -R stereo_camera_info_validator_test` passed. Existing
+compiler deprecations and mount clock-skew warnings remain.
+
+**Known limits.** This validates comparison behavior, not live publisher QoS,
+synchronization, or tracking; raw replay is M5.
+
+**Commit and post-commit evidence.** Dedicated root commit
+`feat(M4): validate DS CameraInfo before tracking` contains only M4 code,
+test, README, and records. Its focused CTest, `git diff --check HEAD^ HEAD`,
+and the agent-workspace validator passed; the only remaining worktree edit is
+the unrelated `docker/docker_run.sh`.
+
 ## M5 — Raw dataset evaluation
 
-State: `pending`
-Revision: 2
+State: `in-progress`
+Revision: 3
 Depends on: M3, M4
 
 ### Deliverable
