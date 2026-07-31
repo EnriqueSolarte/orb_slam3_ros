@@ -1,11 +1,14 @@
 # TASK-0002 — Native Kalibr Double Sphere stereo support
 
+Record schema: 2
 Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
+Current milestone: M1
 Last verified commit: `f52662c`
+Definition approval: approved 2026-07-30
 
 Architecture and milestones were approved on 2026-07-30. No implementation
 slice is approved yet.
@@ -145,27 +148,11 @@ Out of scope:
 - Monocular DS initialization is intentionally deferred rather than
   approximated with a pinhole conversion.
 
-## Plan provenance
+## Plan
 
-Index: `.agent-workspace/PLANS.md`.
-
-Detailed plan: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`.
-
-Current milestone: Milestone 1 — Configuration contract and Kalibr converter.
-
-- State: `ready-for-approval`; its implementation has not been approved.
-- Deliverable: a deterministic package-local converter that reads the selected
-  Kalibr camchain and writes vendor-style DS stereo YAML, preserving DS
-  intrinsics and inverting `T_c1_c0` into `Stereo.T_c1_c2`.
-- Validation: converter tests using `multi-cam/_0-camchain.yaml`, an explicit
-  transform-direction test, and generated-YAML loading through OpenCV
-  `FileStorage`.
-- Completion condition: the generated YAML precisely represents the selected
-  DS stereo calibration without editing the ORB-SLAM3 submodule or ROS node.
-
-Future milestones are authoritative only in the detailed plan. After an
-approved milestone completes, update this section with its verified result and
-the newly current milestone; do not copy the whole schedule into this file.
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M1`.
+The plan is authoritative for milestone state, deliverables, validation,
+dependencies, revisions, and change history.
 
 ## Documentation and ADR traceability
 
@@ -182,6 +169,9 @@ the newly current milestone; do not copy the whole schedule into this file.
   Reason and supporting evidence: user-approved separation makes this record
   the authority, architecture, and evidence ledger rather than a duplicate
   execution plan.
+- Changed path: `.agent-workspace/active.md`
+  Reason and supporting evidence: v2 migration on 2026-07-31 adds the protocol
+  declaration and rebuilds this derived index from the authoritative task.
 - ADR candidate: native full-FOV DS geometry, YAML-authoritative calibration,
   CameraInfo validation-only semantics, and no rectification are architectural
   decisions. Create the ADR only in the approved documentation slice.
@@ -209,8 +199,8 @@ the newly current milestone; do not copy the whole schedule into this file.
   TASK-0001 milestones were removed from the index after confirming the full
   archived task record remains in place.
 - TASK-0002 is `ready`, not `in-progress`: its architecture is approved but no
-  implementation milestone has been approved. Milestone 1 is submitted for
-  implementation approval in the detailed plan.
+  implementation milestone has been approved. M1 is `ready-for-approval` in
+  the detailed plan.
 
 ## Validation
 

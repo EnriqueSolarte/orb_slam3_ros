@@ -1,5 +1,7 @@
 # TASK-0001 — Establish a self-contained ORB-SLAM3 ROS 2 package
 
+Record schema: 1
+
 ## Status
 
 Archived
@@ -88,6 +90,16 @@ Not parallel-safe. Repository layout, dependency pins, CMake paths, Docker build
 - `dev` integrated the task branch through merge commit `aa1ed59` (`merge: complete TASK-0001 self-contained package`).
 - Post-merge verification: `git diff --check HEAD~1..HEAD` passed; `git submodule status` confirmed the pinned ORB-SLAM3 and Pangolin SHAs; `dev` was clean and seven commits ahead of `origin/dev` immediately after the local merge.
 - Git reported non-empty local submodule build directories while switching branches; nothing was removed and the committed submodule pointers were verified afterward.
+
+## Closure
+
+| Repository | Source branch | Target branch | Integration commit | Post-merge validation |
+| --- | --- | --- | --- | --- |
+| `.` | `task/TASK-0001-self-contained-orbslam3-ros2-package` | `dev` | `aa1ed59` | `git diff --check HEAD~1..HEAD` and `git submodule status` passed on 2026-07-27. |
+
+This schema-1 compatibility table was added on 2026-07-31 during the v2
+workspace migration; it summarizes, without replacing, the preserved closure
+evidence above.
 
 ## Next action
 
