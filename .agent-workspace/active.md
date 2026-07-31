@@ -1,7 +1,7 @@
 # Active task index
 
-Status: idle
-Updated: 2026-07-27
+Status: active
+Updated: 2026-07-30
 Project scope: canonical `orb_slam3_ros` repository
 
 ## Repository topology
@@ -14,4 +14,6 @@ Project scope: canonical `orb_slam3_ros` repository
 
 ## Open tasks
 
-None.
+| Task | Status | Owner | Repositories | Parallel-safe |
+| --- | --- | --- | --- | --- |
+| TASK-0002 | ready — architecture defined; Milestone 1 awaits approval | Codex | `.`; `third_party/ORB-SLAM3` | no |
