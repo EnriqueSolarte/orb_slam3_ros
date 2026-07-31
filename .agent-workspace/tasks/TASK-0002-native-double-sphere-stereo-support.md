@@ -1,12 +1,12 @@
 # TASK-0002 — Native Kalibr Double Sphere stereo support
 
 Record schema: 2
-Status: ready
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
-Current milestone: M2
+Current milestone: M3
 Last verified commit: `0f7a9b2`
 Definition approval: approved 2026-07-30
 
@@ -97,9 +97,10 @@ Out of scope:
 
 ## Acceptance criteria
 
-- [ ] A `DoubleSphere` model implements the complete ORB-SLAM3
-  `GeometricCamera` contract using Kalibr-compatible `[xi, alpha, fx, fy, cx,
-  cy]` parameters.
+- [x] A `DoubleSphere` model implements every ORB-SLAM3 `GeometricCamera`
+  operation required for DS stereo using Kalibr-compatible `[xi, alpha, fx, fy,
+  cx, cy]` parameters. `ReconstructWithTwoViews` is intentionally unsupported:
+  M3 must reject a DS monocular configuration before tracking starts.
 - [ ] Fixed projection/unprojection and round-trip tests agree with reference
   values derived from Kalibr's DS equations.
 - [ ] A vendor-style `File.version: "1.0"` stereo YAML selects the DS model
@@ -131,13 +132,13 @@ Out of scope:
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
 | `.` | `dev` | `task/TASK-0002-native-double-sphere-stereo-support` | package root | Created from `0f7a9b2`; M1 implementation and task records are uncommitted. |
-| `third_party/ORB-SLAM3` | pinned submodule | unresolved | shared nested worktree | Pinned by parent at `d7d179e`; Git inspection is currently blocked by Git's dubious-ownership protection. |
+| `third_party/ORB-SLAM3` | `master` at pinned `d7d179e` | `task/TASK-0002-native-double-sphere-stereo-support` | shared nested worktree | Branch created from the pinned commit; access uses a per-command safe-directory override. |
 
 ## Dependencies, risks, and conflict assessment
 
 - The parent package explicitly permits submodule source changes only when the
-  task includes them; this task does include them. The submodule's branch and
-  ownership must be resolved before Milestone 2.
+  task includes them; this task does include them. Its dedicated branch was
+  created from the pinned commit before Milestone 2.
 - `camera_dataset_replay` has an independent active task and is read-only input
   here. No parallel modification is authorized.
 - This task is not parallel-safe: core camera abstractions, frame behavior,
@@ -220,18 +221,36 @@ dependencies, revisions, and change history.
   `config/stereo/multi_cam_ds_cam0_cam2.yaml` from the supplied camchain, and
   an OpenCV FileStorage assertion verified its required DS fields and 4x4
   transform.
-- M1 is completed. No future implementation milestone is approved.
+- M1 is completed. M2 is the only active implementation milestone.
+- M2 currently adds `DoubleSphere.h/.cpp` and the DS camera type to the vendor
+  core. The in-container vendor build and focused native test passed on
+  2026-07-31. The test verifies Kalibr-equation projection/unprojection and
+  Jacobian checks, explicit invalid-projection NaNs, epipolar acceptance and
+  rejection, known-point DS ray triangulation, and rejection of mismatched and
+  zero-parallax pairs.
+- The user approved the DS-stereo-only interpretation of the camera interface
+  on 2026-07-31: `ReconstructWithTwoViews` remains a safe `false` fallback and
+  M3 will instead emit an early, actionable configuration error for monocular
+  DS use.
+- M2 completed in vendor commit `42cc916` (`feat(M2): add native Double Sphere
+  camera model`). Its exact committed state passed the registered
+  `double_sphere_test` CTest target in `orb-slam3-ros-dev`; the committed diff
+  also passed `git diff --check`.
 
 ## Validation
 
 M1 validation passed: focused unit tests, a real-camchain conversion, OpenCV
 FileStorage assertions, `git diff --check`, and the agent-workspace validator.
-The validator retains its compatible schema-1 TASK-0001 archive warning.
+For M2, the vendor core build and registered `double_sphere_test` passed inside
+`orb-slam3-ros-dev` both before and after vendor commit `42cc916`; the full
+build emitted only existing upstream Eigen/g2o deprecation and clock-skew
+warnings. The validator retains its compatible schema-1 TASK-0001 archive
+warning.
 
 ## Next action
 
-Obtain approval for a revised M2 scope that includes all DS model integration
-sites found in the vendor source, then prepare the submodule branch/worktree.
+Implement M3: load the DS settings schema, construct DS cameras, and reject a
+monocular DS configuration with an actionable startup error.
 
 ## Closure
 

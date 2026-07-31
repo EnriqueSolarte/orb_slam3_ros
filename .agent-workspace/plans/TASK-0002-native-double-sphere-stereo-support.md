@@ -2,11 +2,11 @@
 
 Record schema: 2
 Task: TASK-0002
-Status: ready
+Status: in-progress
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only
 Plan revision: 3
-Current milestone: M2
+Current milestone: M3
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
 
@@ -28,8 +28,8 @@ The task is the durable goal and integration contract. This plan is the permanen
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Configuration contract and Kalibr converter | `completed` | 2 | none | Converter and validation completed 2026-07-31. |
-| M2 | Double Sphere mathematical model | `pending` | 1 | M1 | Defined 2026-07-30; v2 mapping 2026-07-31. |
-| M3 | Native ORB-SLAM3 stereo integration | `pending` | 1 | M2 | Defined 2026-07-30; v2 mapping 2026-07-31. |
+| M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
+| M3 | Native ORB-SLAM3 stereo integration | `in-progress` | 1 | M2 | M2 completed; execution was previously approved. |
 | M4 | ROS metadata and topic integration | `pending` | 1 | M3 | Defined 2026-07-30; v2 mapping 2026-07-31. |
 | M5 | Raw dataset evaluation | `pending` | 2 | M3, M4 | Generalized to a selected DS/fisheye pair 2026-07-31. |
 
@@ -66,13 +66,17 @@ fields and 4x4 transform.
 
 ## M2 — Double Sphere mathematical model
 
-State: `pending`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: M1
 
 ### Deliverable
 
-`DoubleSphere.h/.cpp` implements ORB-SLAM3's `GeometricCamera` contract using the Kalibr DS equations for projection, unprojection, validity, Jacobian, reprojection, and ray operations.
+`DoubleSphere.h/.cpp` implements every `GeometricCamera` operation required by
+DS stereo using the Kalibr DS equations for projection, unprojection, validity,
+Jacobian, reprojection, and ray operations. `ReconstructWithTwoViews` remains
+an explicitly unsupported safe fallback; M3 will reject DS monocular settings
+before tracking begins.
 
 ### Scope
 
@@ -80,20 +84,99 @@ The pinned `third_party/ORB-SLAM3` camera-model headers/sources and focused nati
 
 ### Validation
 
-- Kalibr-derived fixed references.
-- Projection/unprojection round trips and valid-domain edge tests.
+- Kalibr-equation fixed projection reference, projection/unprojection round
+  trip, Jacobian finite-difference comparison, and valid-domain edge test.
+- Synthetic two-DS-camera geometry: epipolar acceptance and rejection,
+  known-point triangulation, mismatched-pair rejection, and zero-parallax
+  rejection.
 
 ### Completion condition
 
-The model is mathematically compatible with Kalibr without linking Kalibr.
+The DS-stereo model is mathematically compatible with Kalibr without linking
+Kalibr. The native test is registered with CTest and passes, the required
+closeout is recorded, and dedicated child/root commits are validated.
 
 ### Decisions and risks
 
-A safely writable submodule with a recorded task branch/worktree is required before this milestone. The current submodule Git inspection is blocked by dubious-ownership protection.
+A recorded submodule task branch was created from pinned commit `d7d179e` on
+2026-07-31. Git access requires a per-command safe-directory override because
+the nested repository has different ownership. On 2026-07-31,
+`docker exec orb-slam3-ros-dev cmake --build .../ORB-SLAM3/build -j2` rebuilt
+the vendor core successfully with the in-progress `DoubleSphere.cpp` included.
+The existing build emits upstream deprecation and clock-skew warnings. On
+2026-07-31, the focused `test/double_sphere_test.cpp` was compiled, linked to
+the Docker-built `libORB_SLAM3.so`, and passed all projection, Jacobian,
+valid-domain, epipolar, and triangulation cases. The remaining completion
+question is contractual: `ReconstructWithTwoViews` is intentionally unsupported
+for DS monocular operation, but the task acceptance criterion currently says
+“complete GeometricCamera contract.” Do not mark M2 completed until the user
+approves an explicit resolution. On 2026-07-31, the user approved the
+DS-stereo-only resolution: keep the safe `false` fallback and add M3's early
+monocular-DS configuration error. The model was reformatted with named
+intermediates and comments, and `double_sphere_test` is now a CTest target. An
+initial refactor reversed the second closest-ray distance; the new CTest target
+rejected a valid pair, exposing the defect before commit. The corrected target
+then passed.
+
+### Closeout (pre-commit)
+
+**What.** Adds `CAM_DOUBLE_SPHERE` and a native six-parameter DS camera model
+using `[xi, alpha, fx, fy, cx, cy]`. It provides DS projection/unprojection,
+analytical projection Jacobian, calibration-matrix accessors, bearing-plane
+epipolar gating, closest-ray triangulation, reprojection checks, and explicit
+NaN results for invalid projected/unprojected pixels. It also registers the
+focused native test with CTest.
+
+**Why.** Raw Kalibr DS fisheye images cannot be represented correctly by the
+vendor's existing pinhole or Kannala-Brandt models. Native bearing geometry is
+required before later settings and frame integration can support an arbitrary
+calibrated DS stereo pair without rectification.
+
+**How.** Projection follows Kalibr's two-sphere normalization and rejects its
+rear-domain boundary. Unprojection returns a camera-frame bearing ray. The
+epipolar check tests a ray against the plane defined by relative translation and
+the transformed other-camera ray. Triangulation transforms both rays into the
+world frame, rejects insufficient parallax and negative depths, finds their
+closest points, then requires low reprojection error in both DS images.
+
+**Where.** Vendor changes are confined to
+`include/CameraModels/GeometricCamera.h`,
+`include/CameraModels/DoubleSphere.h`,
+`src/CameraModels/DoubleSphere.cpp`, `test/double_sphere_test.cpp`, and
+`CMakeLists.txt`. The public addition is camera type `CAM_DOUBLE_SPHERE` and
+class `DoubleSphere`; no ROS API or settings schema changes occur in M2.
+
+**Evidence.** Before commit, inside `orb-slam3-ros-dev`, CMake was configured
+with `cmake -S .../ORB-SLAM3 -B .../ORB-SLAM3/build`; then
+`cmake --build .../build --target double_sphere_test -j2` and
+`ctest --test-dir .../build --output-on-failure -R ^double_sphere_test$` passed
+one test. It covers a fixed projection value, bearing round trip, analytical
+versus numerical Jacobian, invalid-domain NaNs, valid and invalid epipolar
+pairs, known-point triangulation, mismatched correspondence rejection, and
+zero-parallax rejection. The build reports existing g2o/Eigen deprecation,
+CMake-minimum-version, and mount clock-skew warnings.
+
+**Known limits.** The fixed reference is a hand-recorded value from the Kalibr
+equation, not a runtime comparison against Kalibr. DS settings parsing,
+construction, Frame integration, Atlas serialization, ROS topics/CameraInfo,
+and raw replay remain later milestones. DS monocular initialization is not
+implemented: `ReconstructWithTwoViews` returns `false`; M3 must fail that
+configuration early with an actionable error.
+
+**Commit and post-commit evidence.** Vendor commit `42cc916` (`feat(M2): add
+native Double Sphere camera model`) contains exactly the five listed vendor
+paths. After committing, `ctest --test-dir .../ORB-SLAM3/build
+--output-on-failure -R ^double_sphere_test$` passed one of one test; `git diff
+--check HEAD^ HEAD` also passed. The coordinating root commit records the
+submodule pin and milestone state. After the coordinating root commit
+`chore(M2): record Double Sphere model completion`, the same CTest command and
+the agent-workspace validator passed; `git diff --check HEAD^ HEAD` passed for
+the root commit. The vendor worktree was clean after the commit; the root
+worktree retained only the unrelated, unstaged `docker/docker_run.sh` edit.
 
 ## M3 — Native ORB-SLAM3 stereo integration
 
-State: `pending`
+State: `in-progress`
 Revision: 1
 Depends on: M2
 
@@ -182,3 +265,10 @@ The evaluation depends on M3 and M4 and does not authorize modifications to `cam
 | 2026-07-31 | M1, M5 | Generalized selected camera pair; revisions 2 | DS/fisheye stereo must support arbitrary calibrated pairs rather than a fixed `cam_2`/`cam_3` input | approved by user |
 | 2026-07-31 | M1 | State changed to `in-progress` | User approved execution; package task branch created from `0f7a9b2` | approved by user |
 | 2026-07-31 | M1 | State changed to `completed` | Converter tests, real camchain conversion, and OpenCV FileStorage validation passed | verified |
+| 2026-07-31 | M2 | State changed to `in-progress` | User approved remaining milestones; ORB-SLAM3 task branch created from pinned commit `d7d179e` | approved by user |
+| 2026-07-31 | M2 | Container compile check recorded | `orb-slam3-ros-dev` rebuilt the vendor core including `DoubleSphere.cpp`; numerical tests remain | verified |
+| 2026-07-31 | M2 | Focused DS geometry test recorded | Docker-built `double_sphere_test` passed projection, Jacobian, invalid-domain, epipolar, and ray-triangulation behavior | verified |
+| 2026-07-31 | M2 | Revision 2: DS-stereo interface scope clarified | User approved safe unsupported monocular fallback; M3 must reject monocular DS settings before tracking | approved |
+| 2026-07-31 | M2 | CTest registration and readable model implementation | Native test exposed and then verified a closest-ray refactor sign correction before commit | verified |
+| 2026-07-31 | M2 | State changed to `completed` | Vendor commit `42cc916` passed post-commit CTest and committed-diff inspection | verified |
+| 2026-07-31 | M3 | State changed to `in-progress` | M2 completed; user previously approved sequential milestone execution | approved |
