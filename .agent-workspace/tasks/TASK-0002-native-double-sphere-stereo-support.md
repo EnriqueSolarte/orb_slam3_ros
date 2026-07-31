@@ -6,19 +6,19 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
-Current milestone: M1
-Last verified commit: `f52662c`
+Current milestone: M2
+Last verified commit: `0f7a9b2`
 Definition approval: approved 2026-07-30
 
-Architecture and milestones were approved on 2026-07-30. No implementation
-slice is approved yet.
+Architecture and milestones were approved on 2026-07-30. The user approved
+Milestone 1 execution on 2026-07-31.
 
 ## Objective
 
 Add native full-field-of-view Double Sphere (DS) support to the vendored
 ORB-SLAM3 C++ core for stereo operation. Use Kalibr's `ds-none` calibration as
-the mathematical reference and run raw, unrectified `cam_2` and `cam_3` images
-from the selected multi-camera recording.
+the mathematical reference and run raw, unrectified images from an arbitrary
+calibrated stereo pair of fisheye/DS cameras.
 
 ## Authority, source-of-truth, and architecture decisions
 
@@ -31,7 +31,7 @@ settled facts.
 
 | Subject | Authority / source of truth | Confirmed rule |
 | --- | --- | --- |
-| Product scope | User approval on 2026-07-30 | Native, raw, full-FOV DS stereo only; no rectification or monocular DS. |
+| Product scope | User approval on 2026-07-31 | Native, raw, full-FOV DS stereo for an arbitrary calibrated fisheye/DS camera pair; no rectification or monocular DS. |
 | DS mathematics | Kalibr `DoubleSphereProjection` source | Kalibr equations and parameter order define compatible geometry. |
 | Calibration import | Kalibr camchain | The converter reads its intrinsics and transform chain. |
 | Runtime calibration | Generated ORB-SLAM3 settings YAML | The YAML is authoritative and reproducible. |
@@ -67,12 +67,10 @@ settled facts.
   ORB-SLAM3 DS settings YAML. It belongs in this ROS package—for example
   `tools/kalibr_to_orbslam_ds.py`—rather than inside the reusable vendor
   ORB-SLAM3 core.
-- The initial evaluation pair is Kalibr `cam0` (`/cam_2/image_raw`) and
-  `cam1` (`/cam_3/image_raw`) from
-  `/media/v1-data/multi-cam-rig-system/2026-07-29/multi-cam/_0`. Their
-  timestamps are aligned. Kalibr's `cam1.T_cn_cnm1` maps `cam_2` into
-  `cam_3`; conversion must invert it to produce ORB-SLAM3's
-  `Stereo.T_c1_c2` (right-to-left, `cam_3` into `cam_2`).
+- A run selects an ordered left/right pair from the available calibrated
+  fisheye/DS cameras. The converter derives `Stereo.T_c1_c2` as the transform
+  from the selected right camera into the selected left camera; it must account
+  for Kalibr camchain transform direction and composition.
 
 ## Scope
 
@@ -86,7 +84,8 @@ In scope:
 - A Kalibr-camchain conversion tool in `src/orb_slam3_ros/tools/`.
 - Parameterized ROS stereo image and CameraInfo integration, with
   startup-time calibration validation.
-- Raw DS stereo evaluation with the supplied replay dataset.
+- Raw DS stereo evaluation using a selected synchronized fisheye/DS camera
+  pair from the supplied replay data or an equivalent recorded input.
 
 Out of scope:
 
@@ -112,7 +111,7 @@ Out of scope:
 - [ ] The ROS node accepts parameterized stereo image and CameraInfo topics,
   validates compatible live metadata against YAML once before tracking, and
   does not rectify images.
-- [ ] Raw `cam_2`/`cam_3` replay runs with matching timestamps and produces
+- [ ] Raw replay of a selected synchronized fisheye/DS camera pair produces
   recorded DS stereo tracking evidence.
 
 ## Affected areas and conflict assessment
@@ -131,7 +130,7 @@ Out of scope:
 
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
-| `.` | `dev` | not created | package root | `f52662c`; clean at task creation. |
+| `.` | `dev` | `task/TASK-0002-native-double-sphere-stereo-support` | package root | Created from `0f7a9b2`; M1 implementation and task records are uncommitted. |
 | `third_party/ORB-SLAM3` | pinned submodule | unresolved | shared nested worktree | Pinned by parent at `d7d179e`; Git inspection is currently blocked by Git's dubious-ownership protection. |
 
 ## Dependencies, risks, and conflict assessment
@@ -150,7 +149,7 @@ Out of scope:
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M1`.
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M2`.
 The plan is authoritative for milestone state, deliverables, validation,
 dependencies, revisions, and change history.
 
@@ -172,6 +171,22 @@ dependencies, revisions, and change history.
 - Changed path: `.agent-workspace/active.md`
   Reason and supporting evidence: v2 migration on 2026-07-31 adds the protocol
   declaration and rebuilds this derived index from the authoritative task.
+- Changed paths: `.agent-workspace/tasks/TASK-0002-native-double-sphere-stereo-support.md`,
+  `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`, and
+  `.agent-workspace/active.md`
+  Reason and supporting evidence: user approved the generalized fisheye/DS-pair
+  contract and Milestone 1 execution on 2026-07-31; the package task branch was
+  created from `0f7a9b2` before implementation.
+- Changed paths: `tools/kalibr_to_orbslam_ds.py`,
+  `test/test_kalibr_to_orbslam_ds.py`, and
+  `config/stereo/multi_cam_ds_cam0_cam2.yaml`
+  Reason and supporting evidence: M1 adds the deterministic selected-pair
+  Kalibr converter, focused transform and FileStorage tests, and an example
+  generated from the selected multi-camera camchain on 2026-07-31.
+- Changed path: `README.md`
+  Reason and supporting evidence: user-requested TASK-0002 usage guidance
+  documents the M1 converter CLI, ordered-pair transform semantics, generated
+  example, and the fact that native DS tracking remains a later milestone.
 - ADR candidate: native full-FOV DS geometry, YAML-authoritative calibration,
   CameraInfo validation-only semantics, and no rectification are architectural
   decisions. Create the ADR only in the approved documentation slice.
@@ -180,12 +195,14 @@ dependencies, revisions, and change history.
 
 ## Current verified state
 
-- The selected `multi-cam/_0-camchain.yaml` declares three `ds` cameras. The
-  first two publish `/cam_2/image_raw` and `/cam_3/image_raw`, have 1920x1200
-  images, and their 137 JPEG timestamps match exactly.
-- Kalibr encodes DS intrinsics as `[xi, alpha, fx, fy, cx, cy]` and its
-  `cam1.T_cn_cnm1` maps the preceding camera coordinates into the current
-  camera coordinates.
+- The selected `multi-cam/_0-camchain.yaml` is an example input: it declares
+  three `ds` cameras; its first two publish `/cam_2/image_raw` and
+  `/cam_3/image_raw`, have 1920x1200 images, and their 137 JPEG timestamps
+  match exactly. This verifies one candidate pair but does not limit the task
+  to that pair.
+- Kalibr encodes DS intrinsics as `[xi, alpha, fx, fy, cx, cy]`; each
+  `T_cn_cnm1` maps the preceding camera coordinates into the current camera
+  coordinates, so a non-adjacent selected pair requires transform composition.
 - The vendor ORB-SLAM3 configuration convention uses `File.version: "1.0"`,
   `Camera.type`, `Camera1.*`, `Camera2.*`, and `Stereo.T_c1_c2`.
 - Existing ORB-SLAM3 supports only `PinHole` and `KannalaBrandt8`; its stereo
@@ -193,25 +210,28 @@ dependencies, revisions, and change history.
   cannot work.
 - Existing ROS stereo subscriptions are hard-coded and the wrappers do not
   consume `CameraInfo`.
-- No implementation files, converter, generated YAML, branch, or map have
-  been created or changed by TASK-0002.
-- `.agent-workspace/PLANS.md` now indexes active plans only; its completed
-  TASK-0001 milestones were removed from the index after confirming the full
-  archived task record remains in place.
-- TASK-0002 is `ready`, not `in-progress`: its architecture is approved but no
-  implementation milestone has been approved. M1 is `ready-for-approval` in
-  the detailed plan.
+- M1 added the package-local converter, its focused tests, and a generated
+  `cam0`/`cam2` example YAML. The package branch
+  `task/TASK-0002-native-double-sphere-stereo-support` was created from
+  `0f7a9b2` on 2026-07-31.
+- M1 tests passed: `python3 -m unittest discover -s test -v` ran three tests
+  covering selected non-adjacent pair composition, OpenCV FileStorage loading,
+  and rejection of a non-DS camera. The converter generated
+  `config/stereo/multi_cam_ds_cam0_cam2.yaml` from the supplied camchain, and
+  an OpenCV FileStorage assertion verified its required DS fields and 4x4
+  transform.
+- M1 is completed. No future implementation milestone is approved.
 
 ## Validation
 
-No TASK-0002 implementation validation has run. The facts above come from
-read-only inspection of the local source, Kalibr checkout, and dataset.
+M1 validation passed: focused unit tests, a real-camchain conversion, OpenCV
+FileStorage assertions, `git diff --check`, and the agent-workspace validator.
+The validator retains its compatible schema-1 TASK-0001 archive warning.
 
 ## Next action
 
-Obtain explicit approval for Milestone 1 only: define and implement the
-Kalibr-camchain-to-vendor-style DS settings converter and its tests, without
-editing the ORB-SLAM3 submodule or ROS tracking node.
+Obtain approval for a revised M2 scope that includes all DS model integration
+sites found in the vendor source, then prepare the submodule branch/worktree.
 
 ## Closure
 

@@ -5,8 +5,8 @@ Task: TASK-0002
 Status: ready
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only
-Plan revision: 2
-Current milestone: M1
+Plan revision: 3
+Current milestone: M2
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
 
@@ -27,21 +27,21 @@ The task is the durable goal and integration contract. This plan is the permanen
 
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Configuration contract and Kalibr converter | `ready-for-approval` | 1 | none | Defined 2026-07-30; v2 mapping 2026-07-31. |
+| M1 | Configuration contract and Kalibr converter | `completed` | 2 | none | Converter and validation completed 2026-07-31. |
 | M2 | Double Sphere mathematical model | `pending` | 1 | M1 | Defined 2026-07-30; v2 mapping 2026-07-31. |
 | M3 | Native ORB-SLAM3 stereo integration | `pending` | 1 | M2 | Defined 2026-07-30; v2 mapping 2026-07-31. |
 | M4 | ROS metadata and topic integration | `pending` | 1 | M3 | Defined 2026-07-30; v2 mapping 2026-07-31. |
-| M5 | Raw dataset evaluation | `pending` | 1 | M3, M4 | Defined 2026-07-30; v2 mapping 2026-07-31. |
+| M5 | Raw dataset evaluation | `pending` | 2 | M3, M4 | Generalized to a selected DS/fisheye pair 2026-07-31. |
 
 ## M1 — Configuration contract and Kalibr converter
 
-State: `ready-for-approval`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: none
 
 ### Deliverable
 
-A deterministic package-local converter reads the selected Kalibr camchain and writes an ORB-SLAM3 vendor-style DS stereo YAML. It preserves `[xi, alpha, fx, fy, cx, cy]`, chooses `cam0` / `cam1`, and inverts Kalibr `T_c1_c0` into `Stereo.T_c1_c2`.
+A deterministic package-local converter reads a Kalibr camchain and writes an ORB-SLAM3 vendor-style DS stereo YAML for a selected ordered pair of fisheye/DS cameras. It preserves `[xi, alpha, fx, fy, cx, cy]` and derives `Stereo.T_c1_c2` (right-to-left) by correctly inverting and, where necessary, composing Kalibr transforms.
 
 ### Scope
 
@@ -49,17 +49,20 @@ A deterministic package-local converter reads the selected Kalibr camchain and w
 
 ### Validation
 
-- Converter tests using `multi-cam/_0-camchain.yaml`.
+- Converter tests using `multi-cam/_0-camchain.yaml`, including selected-pair coverage.
 - Explicit transform-direction test.
 - Generated YAML loadability through OpenCV `FileStorage`.
 
 ### Completion condition
 
-The generated YAML precisely represents the selected DS stereo calibration in the vendor layout without changing the ORB-SLAM3 submodule or ROS node.
+The generated YAML precisely represents the selected DS/fisheye stereo-pair calibration in the vendor layout without changing the ORB-SLAM3 submodule or ROS node.
 
 ### Decisions and risks
 
-Architecture and this slice were defined on 2026-07-30, but implementation has not been approved. Kalibr is the equation reference, not a runtime dependency.
+Kalibr is the equation reference, not a runtime dependency. Completed on
+2026-07-31: three focused unit tests passed; a `cam0`/`cam2` real-camchain
+conversion produced an OpenCV-FileStorage-loadable YAML with the expected DS
+fields and 4x4 transform.
 
 ## M2 — Double Sphere mathematical model
 
@@ -145,21 +148,21 @@ CameraInfo cannot authoritatively carry DS `xi` and `alpha`; raw images remain u
 ## M5 — Raw dataset evaluation
 
 State: `pending`
-Revision: 1
+Revision: 2
 Depends on: M3, M4
 
 ### Deliverable
 
-Replay raw synchronized `cam_2` / `cam_3` images, run DS stereo with `do_rectify=false`, and record tracking evidence.
+Replay raw synchronized images from a selected fisheye/DS camera pair, run DS stereo with `do_rectify=false`, and record tracking evidence.
 
 ### Scope
 
-The selected `multi-cam/_0` dataset pair and recorded evaluation evidence.
+A selected synchronized fisheye/DS pair from the supplied replay data, or an equivalent recorded input, and recorded evaluation evidence.
 
 ### Validation
 
 - Clean build.
-- Replay timestamps and calibration check.
+- Selected-pair timestamp synchronization and calibration check.
 - Feature-match, triangulation, and tracking runtime evidence.
 
 ### Completion condition
@@ -176,3 +179,6 @@ The evaluation depends on M3 and M4 and does not authorize modifications to `cam
 | --- | --- | --- | --- | --- |
 | 2026-07-30 | Plan | Revision 1 created | Architecture and milestones defined | approved |
 | 2026-07-31 | Plan | Revision 2, schema-2 migration | Preserve milestones while adding permanent IDs, revisions, dependencies, and indexes | approved by user migration request |
+| 2026-07-31 | M1, M5 | Generalized selected camera pair; revisions 2 | DS/fisheye stereo must support arbitrary calibrated pairs rather than a fixed `cam_2`/`cam_3` input | approved by user |
+| 2026-07-31 | M1 | State changed to `in-progress` | User approved execution; package task branch created from `0f7a9b2` | approved by user |
+| 2026-07-31 | M1 | State changed to `completed` | Converter tests, real camchain conversion, and OpenCV FileStorage validation passed | verified |

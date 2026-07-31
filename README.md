@@ -38,6 +38,47 @@ Build the mounted dependencies and ROS overlay:
 The script builds Pangolin, ORB-SLAM3 and its third-party libraries from
 `third_party/`, then creates the workspace overlay at `install/`.
 
+### Generate Double Sphere stereo settings from Kalibr
+
+This converter is delivered by TASK-0002.
+
+The package includes a converter for a calibrated pair of Kalibr Double Sphere
+(`camera_model: ds`, `distortion_model: none`) cameras. It writes an
+ORB-SLAM3 `File.version: "1.0"` stereo settings YAML without rectifying the
+images.
+
+Run it from the package root:
+
+```bash
+python3 tools/kalibr_to_orbslam_ds.py \
+  /path/to/camchain.yaml \
+  config/stereo/my_ds_pair.yaml \
+  --left-camera cam0 \
+  --right-camera cam2
+```
+
+`--left-camera` and `--right-camera` select an ordered stereo pair from the
+Kalibr camchain. The converter preserves each camera's DS intrinsics
+`[xi, alpha, fx, fy, cx, cy]` and composes Kalibr's camera-chain transforms
+to write `Stereo.T_c1_c2`, which maps the selected right-camera frame into the
+selected left-camera frame. The selected cameras must both be DS/`none` and
+share an image resolution.
+
+For the supplied multi-camera example, the committed output was produced with:
+
+```bash
+python3 tools/kalibr_to_orbslam_ds.py \
+  /media/v1-data/multi-cam-rig-system/2026-07-29/multi-cam/_0-camchain.yaml \
+  config/stereo/multi_cam_ds_cam0_cam2.yaml \
+  --left-camera cam0 \
+  --right-camera cam2
+```
+
+The generated YAML is a calibration artifact for the forthcoming native DS
+core support. The current vendored ORB-SLAM3 core does not yet recognize
+`Camera.type: "DoubleSphere"`, so do not use this file for tracking until that
+milestone is completed.
+
 ### Run and verify
 
 From the package root, start an interactive development shell:
