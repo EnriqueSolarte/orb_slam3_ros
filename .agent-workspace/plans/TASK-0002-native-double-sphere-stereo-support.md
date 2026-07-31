@@ -5,8 +5,8 @@ Task: TASK-0002
 Status: in-progress
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only
-Plan revision: 3
-Current milestone: M3
+Plan revision: 4
+Current milestone: M4
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
 
@@ -29,8 +29,8 @@ The task is the durable goal and integration contract. This plan is the permanen
 | --- | --- | --- | --- | --- | --- |
 | M1 | Configuration contract and Kalibr converter | `completed` | 2 | none | Converter and validation completed 2026-07-31. |
 | M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
-| M3 | Native ORB-SLAM3 stereo integration | `in-progress` | 1 | M2 | M2 completed; execution was previously approved. |
-| M4 | ROS metadata and topic integration | `pending` | 1 | M3 | Defined 2026-07-30; v2 mapping 2026-07-31. |
+| M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
+| M4 | ROS metadata and topic integration | `in-progress` | 2 | M3 | M3 completed; sequential execution previously approved. |
 | M5 | Raw dataset evaluation | `pending` | 2 | M3, M4 | Generalized to a selected DS/fisheye pair 2026-07-31. |
 
 ## M1 — Configuration contract and Kalibr converter
@@ -176,8 +176,8 @@ worktree retained only the unrelated, unstaged `docker/docker_run.sh` edit.
 
 ## M3 — Native ORB-SLAM3 stereo integration
 
-State: `in-progress`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: M2
 
 ### Deliverable
@@ -201,10 +201,66 @@ ORB-SLAM3 can construct and use two DS cameras without approximation or unsafe c
 
 Full-field-of-view matching and ray triangulation must not silently introduce a rectangular-overlap restriction.
 
+### Closeout
+
+**What.** Adds the versioned-settings `Camera.type: "DoubleSphere"` path for
+two calibrated DS cameras and their `Stereo.T_c1_c2` transform. It integrates
+the model into tracking, Frame's stereo matching/triangulation path, and the
+Atlas camera registry/serialization registration. A native settings test covers
+construction, supported and rejected sensor modes, and Atlas de-duplication.
+
+**Why.** M2's mathematically correct camera model could not be used by a real
+ORB-SLAM3 session until YAML parsing constructed it, tracking used its actual
+intrinsics, and Frame called virtual DS geometry instead of assuming a
+Kannala-Brandt camera. The integration must retain all valid raw fisheye image
+regions for an arbitrary calibrated pair.
+
+**How.** Settings parses the DS parameter order `[xi, alpha, fx, fy, cx, cy]`,
+uses `toK()` rather than fixed parameter indices for focal-dependent values,
+and scales the correct DS intrinsics on image resizing. It rejects DS
+monocular/RGB-D configuration before tracking, because M2 intentionally does
+not implement DS two-view monocular initialization. Frame preserves KB's
+configured rectangular overlap shortcut only for KB; DS uses the complete
+image, then calls the polymorphic `matchAndtriangulate` ray geometry for each
+candidate correspondence. Atlas registers `DoubleSphere` for serialization and
+uses its equality operation to avoid duplicate camera entries.
+
+**Where.** Vendor commit `d6d9b18` changes `include/Settings.h`,
+`src/Settings.cc`, `src/Tracking.cc`, `src/Frame.cc`, `include/Atlas.h`,
+`src/Atlas.cc`, and the DS serialization declaration in
+`include/CameraModels/DoubleSphere.h`. It adds the CTest wiring, a minimal DS
+stereo settings fixture, and settings/negative-test sources under `test/`.
+No ROS-wrapper source or topic behavior changes in this milestone.
+
+**Evidence.** Against exact vendor commit `d6d9b18`, inside
+`orb-slam3-ros-dev`, `ctest --test-dir build --output-on-failure -R
+"double_sphere"` passed all three tests: model geometry, DS stereo settings
+plus Atlas de-duplication, and expected DS-monocular rejection. The settings
+test also loaded the project-generated
+`config/stereo/multi_cam_ds_cam0_cam2.yaml` successfully. After sourcing
+`/opt/ros/jazzy/setup.bash`, `colcon build --packages-select orbslam3` passed.
+`git diff --check HEAD^ HEAD` passed in the vendor repository. The build
+reports pre-existing g2o/Eigen deprecation and Docker mount clock-skew
+warnings; no M3 compile or test failure occurred.
+
+**Known limits.** Full-image DS matching is deliberately less selective than
+KB's overlap rectangle and can cost more descriptor matching work. It does not
+claim that every raw fisheye correspondence is geometrically valid; the DS
+ray-based matcher rejects invalid candidates. DS monocular, RGB-D, and
+visual-inertial use remain unsupported and DS settings fail early for the
+first two. This closes core integration only: CameraInfo/topic validation and
+a live raw-dataset tracking evaluation remain M4 and M5.
+
+**Commit and post-commit evidence.** The dedicated vendor commit is `d6d9b18`
+(`feat(M3): integrate Double Sphere stereo settings`) and contains only the
+eleven listed vendor/test paths. The vendor worktree was clean after commit;
+the package root retained only the unrelated, unstaged `docker/docker_run.sh`
+edit before the coordinating record commit.
+
 ## M4 — ROS metadata and topic integration
 
-State: `pending`
-Revision: 1
+State: `in-progress`
+Revision: 2
 Depends on: M3
 
 ### Deliverable
@@ -257,6 +313,13 @@ The evaluation result is documented honestly, including a failed initialization 
 The evaluation depends on M3 and M4 and does not authorize modifications to `camera_dataset_replay`.
 
 ## Plan change log
+
+- Revision 4 (2026-07-31): completed M3 after exact-commit vendor CTest,
+  generated-settings load, and sourced ROS-package build validation. Recorded
+  the DS full-image rationale, explicit unsupported-mode error, Atlas coverage,
+  commit `d6d9b18`, warnings, and remaining M4/M5 limits.
+- Revision 5 (2026-07-31): opened M4 under the user's previously approved
+  sequential-milestone authority after M3 completion.
 
 | Date | Milestone | Change | Reason | Approval |
 | --- | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
-Current milestone: M3
+Current milestone: M4
 Last verified commit: `0f7a9b2`
 Definition approval: approved 2026-07-30
 
@@ -101,13 +101,13 @@ Out of scope:
   operation required for DS stereo using Kalibr-compatible `[xi, alpha, fx, fy,
   cx, cy]` parameters. `ReconstructWithTwoViews` is intentionally unsupported:
   M3 must reject a DS monocular configuration before tracking starts.
-- [ ] Fixed projection/unprojection and round-trip tests agree with reference
+- [x] Fixed projection/unprojection and round-trip tests agree with reference
   values derived from Kalibr's DS equations.
-- [ ] A vendor-style `File.version: "1.0"` stereo YAML selects the DS model
+- [x] A vendor-style `File.version: "1.0"` stereo YAML selects the DS model
   and represents both cameras and their extrinsic transform.
-- [ ] The Kalibr converter generates that YAML deterministically and inverts
+- [x] The Kalibr converter generates that YAML deterministically and inverts
   the camera-pair transform correctly.
-- [ ] Full-width, raw-image DS stereo feature matching and ray triangulation
+- [x] Full-width, raw-image DS stereo feature matching and ray triangulation
   make no unsafe `Pinhole` or `KannalaBrandt8` casts.
 - [ ] The ROS node accepts parameterized stereo image and CameraInfo topics,
   validates compatible live metadata against YAML once before tracking, and
@@ -150,7 +150,7 @@ Out of scope:
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M2`.
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M4` (pending approval).
 The plan is authoritative for milestone state, deliverables, validation,
 dependencies, revisions, and change history.
 
@@ -221,7 +221,7 @@ dependencies, revisions, and change history.
   `config/stereo/multi_cam_ds_cam0_cam2.yaml` from the supplied camchain, and
   an OpenCV FileStorage assertion verified its required DS fields and 4x4
   transform.
-- M1 is completed. M2 is the only active implementation milestone.
+- M1, M2, and M3 are completed. M4 is pending explicit approval.
 - M2 currently adds `DoubleSphere.h/.cpp` and the DS camera type to the vendor
   core. The in-container vendor build and focused native test passed on
   2026-07-31. The test verifies Kalibr-equation projection/unprojection and
@@ -236,6 +236,18 @@ dependencies, revisions, and change history.
   camera model`). Its exact committed state passed the registered
   `double_sphere_test` CTest target in `orb-slam3-ros-dev`; the committed diff
   also passed `git diff --check`.
+- M3 completed in vendor commit `d6d9b18` (`feat(M3): integrate Double Sphere
+  stereo settings`). The versioned YAML loader now constructs both DS cameras,
+  correctly uses the DS `[xi, alpha, fx, fy, cx, cy]` order for scaling and
+  focal values, registers DS with Atlas, and uses generic ray triangulation in
+  Frame. DS uses full-image candidate matching because a KB rectangular overlap
+  is not safe for an arbitrary fisheye pair; each candidate is still subject to
+  DS geometric validation. Monocular and RGB-D DS settings fail early with an
+  explicit message because DS two-view initialization is out of scope. Against
+  the committed vendor state, all three `double_sphere` CTests, the real
+  generated `cam0`/`cam2` settings load, and sourced `colcon build
+  --packages-select orbslam3` passed. The build retained only existing
+  deprecation and Docker mount clock-skew warnings.
 
 ## Validation
 
