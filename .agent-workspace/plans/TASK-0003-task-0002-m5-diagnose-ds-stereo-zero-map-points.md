@@ -5,7 +5,7 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 1
+Plan revision: 2
 Current milestone: M1
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
@@ -28,7 +28,7 @@ execution strategy. No milestone has execution authority yet.
 
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Reproduce and measure the pipeline | `in-progress` | 1 | none | Created 2026-08-04 |
+| M1 | Reproduce and measure the pipeline | `in-progress` | 2 | none | Full-image DS diagnostic experiment approved 2026-08-04 |
 | M2 | Determine root cause and approve correction | `proposed` | 1 | M1 | Created 2026-08-04 |
 | M3 | Implement focused fix and regression test | `proposed` | 1 | M2 | Created 2026-08-04 |
 | M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
@@ -36,7 +36,7 @@ execution strategy. No milestone has execution authority yet.
 ## M1 — Reproduce and measure the pipeline
 
 State: `in-progress`
-Revision: 1
+Revision: 2
 Depends on: none
 
 ### Deliverable
@@ -56,12 +56,13 @@ epipolar checks, triangulation, depth/reprojection filters, and map-point count.
 
 ### Completion condition
 
-The first stage producing zero or unusably few results is identified without
-changing production behavior.
+The range experiment reports extracted, eligible, ratio-match, triangulation,
+and map-point counts and confirms or rejects the empty-range diagnosis.
 
 ### Decisions and risks
 
-Instrumentation must use production paths and avoid changing thresholds.
+The user approved changing only the DS overlap classification to the complete
+image as a diagnostic experiment. Do not change thresholds or calibration.
 
 ## M2 — Determine root cause and approve correction
 
@@ -153,3 +154,4 @@ the permanent task and plan remain.
 | --- | --- | --- | --- | --- |
 | 2026-08-04 | Plan, M1-M4 | Proposed | TASK-0002 M5 produced zero map points | approved for tracking; execution pending |
 | 2026-08-04 | M1 | Started | User approved TASK-0003 contract and M1; separate package and vendor branches/worktree recorded | approved |
+| 2026-08-04 | M1 | Revision 2: full-image range experiment | Confirm the empty stereo range while counting each boundary | approved by user |

@@ -137,3 +137,12 @@ Evidence paths:
 This code evidence disproves neither successful ORB extraction nor runtime
 transport. M1 must still confirm the actual counts on the supplied pair before
 the correction is approved.
+
+## 2026-08-04 approved diagnostic experiment
+
+The TASK-0003 vendor worktree now classifies the complete DS image width as
+stereo-eligible and prints extracted, mono-prefix, eligible-descriptor,
+KNN-query, ratio-match, and triangulation counts. No threshold or calibration
+changed. Validation is pending: this Codex environment has no `docker`
+executable, so the required `orb-slam3-ros-dev` build and replay could not be
+started here.
