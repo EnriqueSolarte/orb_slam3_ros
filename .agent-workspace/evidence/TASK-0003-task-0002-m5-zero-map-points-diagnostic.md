@@ -218,3 +218,28 @@ but the orientation check reads `pKF->mvKeysUn[i]`, which contains left-camera
 keypoints only. A right-camera map-point index therefore reads beyond that
 vector. M6 owns the corresponding left/right keypoint translation and focused
 regression before full replay resumes.
+
+## 2026-08-04 M6 result and M7 finding
+
+Vendor commit `28ecb3e` resolves relocalization orientation keypoints through
+the keyframe's combined left/right representation. Its focused regression
+covers the left boundary, right offset, monocular form, and past-end rejection.
+With leak detection disabled to match the existing runtime ASan policy, all
+five CTests passed.
+
+The 1x replay passed the former `ORBmatcher.cc:1973` boundary and reported
+`Relocalized!!`. ASan then stopped the local-mapping thread at a later defect:
+
+```text
+AddressSanitizer: heap-buffer-overflow
+READ of size 4
+LocalMapping::CreateNewMapPoints()  LocalMapping.cc:500
+```
+
+`idx2` is a combined keyframe index and may select
+`mvKeysRight[idx2 - NLeft]`. The same code unconditionally reads
+`mvuRight[idx2]`, but dual-camera `mvuRight` stores only `NLeft` classic
+rectified-stereo slots and does not represent the second camera. The read is
+therefore invalid for a right-camera match. M7 will short-circuit rectified
+coordinate and depth access whenever `mpCamera2` is present, preserving the
+existing dual-camera triangulation path.

@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 6
-Current milestone: M6
+Plan revision: 7
+Current milestone: M7
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -32,8 +32,9 @@ execution strategy. No milestone has execution authority yet.
 | M5 | Isolate second-frame heap corruption | `completed` | 2 | M1 | ABI bad-free and viewer overflow isolated |
 | M2 | Determine root cause and approve correction | `completed` | 3 | M5 | Correction approved 2026-08-04 |
 | M3 | Implement focused fix and regression test | `completed` | 2 | M2 | Vendor commit `4da5914` |
-| M6 | Correct relocalization stereo indexing | `in-progress` | 1 | M3 | Later ASan overflow at `ORBmatcher.cc:1973` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 2 | M6 | Full replay gated on M6 |
+| M6 | Correct relocalization stereo indexing | `completed` | 1 | M3 | Vendor commit `28ecb3e` |
+| M7 | Correct local-mapping rectified-depth indexing | `in-progress` | 1 | M6 | Later ASan overflow at `LocalMapping.cc:500` |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 3 | M7 | Full replay gated on M7 |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -232,7 +233,7 @@ map-point/outlier indexing and translate only the keypoint coordinate source.
 
 ## M6 — Correct relocalization stereo indexing
 
-State: `in-progress`
+State: `completed`
 Revision: 1
 Depends on: M3
 
@@ -264,11 +265,63 @@ This is the same dual-camera representation boundary but an independently
 verified call path. The user's instruction to execute all TASK-0003 milestones
 authorizes sequential execution; M4 remains gated until M6 passes.
 
+### Closeout
+
+- **What:** Relocalization now resolves combined keyframe indices through
+  `NLeft` before reading feature orientation.
+- **Why:** The map-point loop includes right-camera entries, while `mvKeysUn`
+  contains only left-camera keypoints in the dual-camera representation.
+- **How:** A bounds-checked helper selects mono/left or right keypoints without
+  changing projection search, descriptor thresholds, or rotation histograms.
+- **Where:** Vendor commit `28ecb3e`; `include/ORBmatcher.h`,
+  `src/ORBmatcher.cc`, and `test/orbmatcher_stereo_index_test.cpp`.
+- **Evidence:** ASan CTest passed 5/5. The 1x replay completed the formerly
+  failing relocalization path and printed `Relocalized!!` without an
+  `ORBmatcher` report.
+- **Known limits:** ASan next reported a separate local-mapping overflow at
+  `src/LocalMapping.cc:500`, now owned by M7. Full replay remains pending.
+
+## M7 — Correct local-mapping rectified-depth indexing
+
+State: `in-progress`
+Revision: 1
+Depends on: M6
+
+### Deliverable
+
+Prevent dual-camera triangulation matches from indexing the left-only
+rectified-stereo coordinate and depth vectors with right-camera indices.
+
+### Scope
+
+- Read `mvuRight` and `mvDepth` only for rectified stereo keyframes without a
+  second camera.
+- Preserve dual-camera left/right keypoint selection, camera poses,
+  triangulation, reprojection checks, and thresholds.
+- Add focused regression coverage proving that dual-camera access does not
+  touch an empty rectified-stereo vector.
+
+### Validation
+
+- Focused rectified-versus-dual-camera access regression and existing 5 tests.
+- ASan rebuild and 1x replay beyond the former local-mapping failure.
+
+### Completion condition
+
+Local mapping no longer reads `mvuRight` or `mvDepth` out of bounds for a
+right-camera match, and ASan passes the previously failing path.
+
+### Decisions and risks
+
+`mvuRight` and `mvDepth` represent classic rectified stereo and have `NLeft`
+entries in dual-camera frames. The correction must short-circuit those reads;
+it must not reinterpret a right-camera combined index as a rectified match.
+
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
 State: `pending`
-Revision: 2
-Depends on: M6
+Revision: 3
+Depends on: M7
 
 ### Deliverable
 
@@ -305,3 +358,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M5, M2 | Closed M5 revision 2; promoted M2 revision 3 for approval | ASan proved a C++14/C++17 Eigen allocator ABI mismatch, then exposed combined-index misuse in `FrameDrawer::Update()` | M5 evidence complete; M2 execution pending user approval |
 | 2026-08-04 | M2, M3 | Closed M2; started M3 revision 2 | User approved the proposed two-part correction and asked to proceed | approved by user |
 | 2026-08-04 | M3, M6, M4 | Closed M3; added and started M6; revised M4 dependency | M3 passed its former boundary, then ASan exposed a later relocalization combined-index overflow | approved by user's execute-all-milestones instruction |
+| 2026-08-04 | M6, M7, M4 | Closed M6; added and started M7; revised M4 dependency | M6 passed relocalization, then ASan exposed left-only `mvuRight` access in dual-camera local mapping | approved by user's execute-all-milestones instruction |

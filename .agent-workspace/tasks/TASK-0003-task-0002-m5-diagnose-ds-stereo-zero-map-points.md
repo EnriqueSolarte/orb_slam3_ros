@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M6
-Last verified commit: `043b457`; vendor `4da5914`
+Current milestone: M7
+Last verified commit: `a781891`; vendor `28ecb3e`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -93,6 +93,12 @@ boundary, then exposed a later relocalization overflow in
 `ORBmatcher::SearchByProjection()` when a combined keyframe map-point index was
 used against the left-only `mvKeysUn` vector.
 
+M6 corrected that relocalization keypoint lookup and passed its former ASan
+boundary. The next report occurs in `LocalMapping::CreateNewMapPoints()`:
+dual-camera match index `idx2` may address `mvKeysRight`, but the code also uses
+it unconditionally against left-only `mvuRight`. M7 owns this distinct
+rectified-stereo versus dual-camera representation boundary.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -107,11 +113,13 @@ used against the left-only `mvKeysUn` vector.
 - M3 focused ASan CTest passed 4/4, and the ROS ASan build completed.
 - M3 replay processed four stereo pairs without either prior memory error, then
   ASan reported the new relocalization overflow at `ORBmatcher.cc:1973`.
+- M6 focused ASan CTest passed 5/5. Replay completed relocalization, then ASan
+  reported the next overflow at `LocalMapping.cc:500` in the mapping thread.
 
 ## Next action
 
-Execute M6: correct and regression-test combined keyframe indexing in the
-relocalization orientation check.
+Execute M7: prevent dual-camera local mapping from indexing rectified-stereo
+coordinate/depth vectors with combined right-camera indices.
 
 ## Closure
 
