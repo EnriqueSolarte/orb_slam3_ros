@@ -7,7 +7,7 @@ Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
 Current milestone: M4
-Last verified commit: `5cb84c9`; vendor `5ebad2f`
+Last verified commit: `579cb8b`; vendor `5ebad2f`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -63,7 +63,7 @@ integration.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M6.
+`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M4.
 
 ## Documentation and ADR traceability
 
@@ -116,6 +116,16 @@ through multiple maps, local bundle adjustments, relocalizations, and culling
 cycles without an ASan report. M4 now owns the complete dataset replay and
 parent-task handoff.
 
+M4 branch validation processed all 772 synchronized pairs from
+`/data/stereo-test/_0` at `playback_rate:=1.0` in a consistent Release build.
+Every pair produced non-empty left/right feature sets and stereo
+triangulations, and the node completed without heap corruption, an ASan-style
+memory failure, or a crash. This resolves the original zero-map-point and
+memory-safety failures. It does not establish stable tracking: the replay
+created six non-empty maps, logged 213 local-map tracking failures, and reset
+the active map three times. Stable-tracking diagnosis is therefore a distinct
+follow-up concern for TASK-0002 M5 after this child is integrated.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -138,11 +148,20 @@ parent-task handoff.
   reported the next overflow at `LocalMapping.cc:968` in keyframe culling.
 - M9 retained the 6/6 ASan CTest result and ran repeated mapping/culling cycles
   beyond the former overflow with no ASan log produced.
+- A consistent Release rebuild passed all 6 CTests and the ROS package build.
+- The Release 1x replay processed all 772 pairs. Extraction ranged from
+  960-1,014 left and 995-1,014 right features; ratio matches ranged from
+  23-165 and triangulations from 2-113 per pair. It created non-empty maps with
+  84, 63, 68, 52, 39, and 63 points and did not crash.
+- The same replay recorded 213 `Fail to track local map!` messages and three
+  active-map resets, so memory safety passed but stable tracking did not.
 
 ## Next action
 
-Execute M4: run the complete 772-frame replay, record tracking/map behavior,
-and decide whether TASK-0002 M5 can resume.
+Integrate the TASK-0003 package and vendor branches, rerun the focused tests and
+1x replay on the integrated commits, then unblock TASK-0002 M5. TASK-0002 must
+record the unstable tracking result honestly and decide whether to close M5
+with that result or extract a separate tracking-quality issue task.
 
 ## Closure
 

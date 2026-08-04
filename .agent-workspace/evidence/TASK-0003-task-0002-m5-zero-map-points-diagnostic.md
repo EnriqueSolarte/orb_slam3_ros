@@ -294,3 +294,40 @@ The boundary replay continued through repeated local bundle adjustments,
 keyframe-culling cycles, relocalizations, and active-map resets without
 producing an M9 ASan log. M4 is therefore unblocked for a fresh complete
 772-frame replay.
+
+## 2026-08-04 M4 complete branch replay
+
+The final branch replay used `/data/stereo-test/_0` with
+`/data/stereo-test/_0-camchain.yaml` at `playback_rate:=1.0`. Before the run,
+g2o, ORB-SLAM3, and the ROS package were rebuilt consistently in Release mode.
+This was necessary because an earlier diagnostic attempt had loaded an ASan
+g2o shared library into an otherwise Release process; the resulting allocation
+failure was a build-artifact mismatch and is not evidence of another source
+defect.
+
+The consistent Release build passed all six focused CTests and
+`colcon build --packages-select orbslam3 --cmake-force-configure`. The replay
+publisher finished all 772 frames for each calibrated stream, and the stereo
+node processed 772 synchronized pairs. Measured per-pair ranges were:
+
+- left extraction: 960-1,014 features;
+- right extraction: 995-1,014 features;
+- ratio-test stereo matches: 23-165, average 103.7;
+- triangulated stereo points: 2-113, average 50.3.
+
+The node created six non-empty maps containing 84, 63, 68, 52, 39, and 63
+points. It did not report heap corruption, a bad allocation, a sanitizer
+failure, a segmentation fault, or an abort. This validates the zero-map-point
+correction and the downstream memory-safety corrections across the complete
+recording.
+
+Tracking nevertheless remained unstable: the log contains 213
+`Fail to track local map!` messages and three active-map resets. The evidence
+therefore supports two separate conclusions:
+
+1. TASK-0003 corrected the empty DS stereo candidate range and all memory
+   defects reached during the supplied replay.
+2. TASK-0003 does not demonstrate stable end-to-end tracking on this dataset.
+   After integration and post-merge validation, TASK-0002 M5 must record this
+   result honestly and either accept the failed tracking-quality evaluation or
+   extract a separate, dependent issue task for that concern.

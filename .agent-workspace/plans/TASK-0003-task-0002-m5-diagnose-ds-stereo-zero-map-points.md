@@ -5,7 +5,7 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 10
+Plan revision: 11
 Current milestone: M4
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
@@ -36,7 +36,7 @@ execution strategy. No milestone has execution authority yet.
 | M7 | Correct local-mapping rectified-depth indexing | `completed` | 1 | M6 | Vendor commit `161b12a` |
 | M8 | Materialize optimizer projection Jacobian | `completed` | 1 | M7 | Vendor commit `f5cf12e` |
 | M9 | Correct keyframe-culling stereo indexing | `completed` | 1 | M8 | Vendor commit `5ebad2f` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `in-progress` | 5 | M9 | Full 772-frame replay underway |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `ready-for-approval` | 6 | M9 | Branch replay complete; integration and post-merge replay remain |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -433,8 +433,8 @@ not reinterpret the duplicated right slot as a depth-vector index.
 
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
-State: `in-progress`
-Revision: 5
+State: `ready-for-approval`
+Revision: 6
 Depends on: M9
 
 ### Deliverable
@@ -461,6 +461,28 @@ recorded resumption condition.
 Resolved supporting evidence moves to `.agent-workspace/archive/evidence/`;
 the permanent task and plan remain.
 
+### Branch validation
+
+- **What:** Rebuilt g2o, ORB-SLAM3, and the ROS package consistently in Release
+  mode, passed all six focused CTests, and replayed every supplied stereo pair
+  at 1x.
+- **Why:** A prior Release attempt mixed a Release ORB-SLAM3 library with an
+  ASan g2o library. Rebuilding the complete dependency chain removed that
+  invalid diagnostic configuration before measuring tracking behavior.
+- **How:** The replay processed all 772 synchronized pairs. Left extraction
+  ranged from 960-1,014 features, right extraction from 995-1,014, ratio
+  matches from 23-165, and triangulations from 2-113. It initialized six
+  non-empty maps with 84, 63, 68, 52, 39, and 63 points.
+- **Evidence:** All 6/6 Release CTests passed; `colcon build --packages-select
+  orbslam3 --cmake-force-configure` passed; the replay publisher finished all
+  772 streams; the tracking node processed 772 diagnostic pairs and produced
+  no heap-corruption, allocation, sanitizer, segmentation, or abort report.
+- **Known limits:** Tracking was not stable. The node logged 213 local-map
+  tracking failures and three active-map resets. M4 cannot be marked completed
+  until both repositories are integrated and the required post-merge replay
+  is recorded. TASK-0002 M5 must treat tracking quality separately from the
+  now-correct non-zero stereo initialization and memory-safety result.
+
 ## Plan change log
 
 | Date | Milestone | Change | Reason | Approval |
@@ -476,3 +498,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M7, M8, M4 | Closed M7; added and started M8; revised M4 dependency | M7 passed its local-mapping overflow, then ASan exposed a dangling Eigen lazy expression in bundle adjustment | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M8, M9, M4 | Closed M8; added and started M9; revised M4 dependency | M8 passed bundle adjustment, then ASan exposed combined-index depth access in keyframe culling | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M9, M4 | Closed M9; started M4 revision 5 | M9 passed repeated culling and mapping cycles with no ASan report; full replay is now unblocked | approved by user's execute-all-milestones instruction |
+| 2026-08-04 | M4 | Revision 6: branch validation complete; ready for integration approval | Consistent Release tests/build passed and all 772 pairs produced stereo points without a crash, but tracking remained unstable | verified; integration and post-merge validation pending |
