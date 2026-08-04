@@ -18,4 +18,4 @@ Project scope: canonical `orb_slam3_ros` repository
 | Task | Status | Owner | Repositories | Parallel-safe |
 | --- | --- | --- | --- | --- |
 | TASK-0002 | blocked | Codex | `.`; `third_party/ORB-SLAM3` | no |
-| TASK-0003 | proposed | Codex | `.`; potentially `third_party/ORB-SLAM3` | no |
+| TASK-0003 | in-progress | Codex | `.`; `third_party/ORB-SLAM3` | no |
