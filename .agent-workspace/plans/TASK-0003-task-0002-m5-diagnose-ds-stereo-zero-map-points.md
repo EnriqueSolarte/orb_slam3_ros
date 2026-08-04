@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 8
-Current milestone: M8
+Plan revision: 9
+Current milestone: M9
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -34,8 +34,9 @@ execution strategy. No milestone has execution authority yet.
 | M3 | Implement focused fix and regression test | `completed` | 2 | M2 | Vendor commit `4da5914` |
 | M6 | Correct relocalization stereo indexing | `completed` | 1 | M3 | Vendor commit `28ecb3e` |
 | M7 | Correct local-mapping rectified-depth indexing | `completed` | 1 | M6 | Vendor commit `161b12a` |
-| M8 | Materialize optimizer projection Jacobian | `in-progress` | 1 | M7 | Later ASan lifetime error at `OptimizableTypes.cpp:152` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 4 | M8 | Full replay gated on M8 |
+| M8 | Materialize optimizer projection Jacobian | `completed` | 1 | M7 | Vendor commit `f5cf12e` |
+| M9 | Correct keyframe-culling stereo indexing | `in-progress` | 1 | M8 | Later ASan overflow at `LocalMapping.cc:968` |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 5 | M9 | Full replay gated on M9 |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -336,7 +337,7 @@ it must not reinterpret a right-camera combined index as a rectified match.
 
 ## M8 — Materialize optimizer projection Jacobian
 
-State: `in-progress`
+State: `completed`
 Revision: 1
 Depends on: M7
 
@@ -368,11 +369,58 @@ ASan passes the previously failing bundle-adjustment path.
 expression referring to the returned temporary, which expires at the
 semicolon. Explicit matrix materialization is the minimal lifetime correction.
 
+### Closeout
+
+- **What:** Materialized the negated projection Jacobian before reuse.
+- **Why:** Eigen's lazy `auto` expression referenced a returned temporary after
+  its lifetime ended.
+- **How:** Replaced the deduced expression with an explicit constant
+  `Eigen::Matrix<double, 2, 3>` without changing the formula.
+- **Where:** Vendor commit `f5cf12e`; `src/OptimizableTypes.cpp`.
+- **Evidence:** ASan CTest passed 6/6. Replay passed local bundle adjustment
+  without the former stack-use-after-scope report.
+- **Known limits:** ASan next reported a combined-index depth overflow in
+  keyframe culling at `src/LocalMapping.cc:968`, now owned by M9.
+
+## M9 — Correct keyframe-culling stereo indexing
+
+State: `in-progress`
+Revision: 1
+Depends on: M8
+
+### Deliverable
+
+Make keyframe redundancy culling respect left-only depth storage and the
+right-camera keypoint offset in dual-camera keyframes.
+
+### Scope
+
+- Apply close-depth filtering only to left/rectified feature slots; skip the
+  duplicated right-camera observation without indexing `mvDepth`.
+- Subtract `NLeft` before selecting a right keypoint octave.
+- Preserve redundancy thresholds and observation counting.
+
+### Validation
+
+- Extend focused stereo feature-access coverage and pass all ASan CTests.
+- ASan 1x replay beyond the former `LocalMapping.cc:968` failure.
+
+### Completion condition
+
+Keyframe culling performs no out-of-bounds depth or right-keypoint access for
+combined dual-camera indices, and ASan passes the prior boundary.
+
+### Decisions and risks
+
+Dual-camera stereo map points are recorded in both left and right feature
+slots. Culling should evaluate their close depth once through the left slot,
+not reinterpret the duplicated right slot as a depth-vector index.
+
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
 State: `pending`
-Revision: 4
-Depends on: M8
+Revision: 5
+Depends on: M9
 
 ### Deliverable
 
@@ -411,3 +459,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M3, M6, M4 | Closed M3; added and started M6; revised M4 dependency | M3 passed its former boundary, then ASan exposed a later relocalization combined-index overflow | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M6, M7, M4 | Closed M6; added and started M7; revised M4 dependency | M6 passed relocalization, then ASan exposed left-only `mvuRight` access in dual-camera local mapping | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M7, M8, M4 | Closed M7; added and started M8; revised M4 dependency | M7 passed its local-mapping overflow, then ASan exposed a dangling Eigen lazy expression in bundle adjustment | approved by user's execute-all-milestones instruction |
+| 2026-08-04 | M8, M9, M4 | Closed M8; added and started M9; revised M4 dependency | M8 passed bundle adjustment, then ASan exposed combined-index depth access in keyframe culling | approved by user's execute-all-milestones instruction |

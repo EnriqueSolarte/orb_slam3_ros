@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M8
-Last verified commit: `6a839c5`; vendor `161b12a`
+Current milestone: M9
+Last verified commit: `e119f42`; vendor `f5cf12e`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -105,6 +105,12 @@ scope: `auto` retained a lazy negation expression referencing a projection-
 Jacobian temporary after the temporary had been destroyed. M8 owns explicit
 matrix materialization at that boundary.
 
+M8 materialized the Jacobian and passed local bundle adjustment. The next ASan
+report occurs in keyframe culling, where its combined map-point loop indexes
+left-only `mvDepth` with a duplicated right-camera observation. The adjacent
+right-keypoint octave lookup also omits the `NLeft` offset. M9 owns both
+representation corrections within that one culling path.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -123,11 +129,13 @@ matrix materialization at that boundary.
   reported the next overflow at `LocalMapping.cc:500` in the mapping thread.
 - M7 focused ASan CTest passed 6/6. Replay entered local bundle adjustment,
   where ASan reported stack-use-after-scope at `OptimizableTypes.cpp:152`.
+- M8 retained the 6/6 ASan CTest result and passed bundle adjustment; ASan then
+  reported the next overflow at `LocalMapping.cc:968` in keyframe culling.
 
 ## Next action
 
-Execute M8: materialize the negated camera projection Jacobian before reuse in
-`EdgeSE3ProjectXYZ::linearizeOplus()`.
+Execute M9: make keyframe culling translate or skip combined right-camera
+indices before depth and octave access.
 
 ## Closure
 

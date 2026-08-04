@@ -266,3 +266,19 @@ Eigen lazy negation expression. That expression references the matrix returned
 by `projectJac()`, but the returned temporary expires at the semicolon. Lines
 152 and 159 then evaluate the dangling expression. M8 will materialize it as an
 explicit `Eigen::Matrix<double, 2, 3>` without changing the Jacobian formula.
+
+## 2026-08-04 M8 result and M9 finding
+
+Vendor commit `f5cf12e` materializes the negated projection Jacobian as an
+explicit `Eigen::Matrix<double, 2, 3>`. All six ASan CTests passed, and replay
+continued through local bundle adjustment without the prior lifetime report.
+
+ASan next reported a heap-buffer-overflow in
+`LocalMapping::KeyFrameCulling()` at line 968. The function loops over the
+combined map-point array, including the duplicate right-camera observation,
+but applies `mvDepth[i]` unconditionally for every non-monocular feature.
+`mvDepth` has only `NLeft` entries for dual-camera frames, so the right index is
+outside the vector. The adjacent right-octave selection also uses
+`mvKeysRight[i]` instead of `mvKeysRight[i - NLeft]`. M9 will evaluate close
+depth only through the left observation and correct the right offset without
+changing culling thresholds.
