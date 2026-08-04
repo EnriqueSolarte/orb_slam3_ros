@@ -50,15 +50,16 @@ integration.
 - Potentially `src/stereo/`, package tests/tools, and
   `third_party/ORB-SLAM3` stereo/DS paths.
 - These areas overlap TASK-0002, so TASK-0003 is not parallel-safe. TASK-0002
-  M5 remains blocked and no TASK-0003 implementation may use TASK-0002's
-  branch/worktree.
+  M5 remains blocked. Per the user-approved temporary workflow, the canonical
+  checkout switches sequentially between the distinct TASK-0002 and TASK-0003
+  branches; they must never execute concurrently.
 
 ## Repository scope
 
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
-| `.` | TASK-0002 integration result, then `dev` | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `/workspace/orbslam3_ros_ws/.worktrees/TASK-0003-orb_slam3_ros` | `8e16548` |
-| `third_party/ORB-SLAM3` | TASK-0002 integration result, then pinned submodule | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | child package worktree submodule | `d6d9b18` |
+| `.` | TASK-0002 integration result, then `dev` | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros` | `8e16548`; canonical checkout migrated at `171b16b` |
+| `third_party/ORB-SLAM3` | TASK-0002 integration result, then pinned submodule | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros/third_party/ORB-SLAM3` | `d6d9b18`; diagnostic commit `f4153e9` |
 
 ## Plan
 
