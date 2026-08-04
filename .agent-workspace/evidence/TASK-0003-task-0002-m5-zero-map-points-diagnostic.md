@@ -116,3 +116,24 @@ fix must then be validated with both the focused diagnostic and M5 live replay.
 - Runbook: `how-to-use-stereo-fish-eye-setting.md`
 - Relevant core paths: `third_party/ORB-SLAM3/src/Tracking.cc` and
   `third_party/ORB-SLAM3/src/Frame.cc`
+
+## 2026-08-04 static code finding
+
+Current code provides a concrete defect candidate:
+
+1. The DS stereo Frame constructor leaves overlap bounds at `[0, -1]`.
+2. `ORBextractor::operator()` therefore classifies every keypoint outside the
+   overlap, stores it in the leading mono region, and returns
+   `monoIndex == keypoint_count`.
+3. `ComputeStereoFishEyeMatches()` constructs its keypoint and descriptor
+   ranges from `monoLeft` / `monoRight` to the end.
+4. For DS those ranges are empty, so brute-force stereo matching cannot produce
+   a match and stereo initialization creates zero map points.
+
+Evidence paths:
+`third_party/ORB-SLAM3/src/Frame.cc:1067-1081,1141-1185` and
+`third_party/ORB-SLAM3/src/ORBextractor.cc:1086-1167`.
+
+This code evidence disproves neither successful ORB extraction nor runtime
+transport. M1 must still confirm the actual counts on the supplied pair before
+the correction is approved.
