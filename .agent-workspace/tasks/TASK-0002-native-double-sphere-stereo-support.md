@@ -1,15 +1,14 @@
 # TASK-0002 — Native Kalibr Double Sphere stereo support
 
 Record schema: 2
-Status: blocked
+Status: ready-to-merge
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
 Current milestone: M5
-Last verified commit: `feat(M4): validate DS CameraInfo before tracking`
+Last verified commit: `e53cd1d`; vendor `5ebad2f`
 Definition approval: approved 2026-07-30
-Blocked by: TASK-0003
 
 M5 runtime evidence must be produced inside the active `orb-slam3-ros-dev`
 Docker container; host-side topic publication is allowed through host
@@ -117,7 +116,7 @@ Out of scope:
 - [x] The ROS node accepts parameterized stereo image and CameraInfo topics,
   validates compatible live metadata against YAML once before tracking, and
   does not rectify images.
-- [ ] Raw replay of a selected synchronized fisheye/DS camera pair produces
+- [x] Raw replay of a selected synchronized fisheye/DS camera pair produces
   recorded DS stereo tracking evidence.
 
 ## Affected areas and conflict assessment
@@ -136,8 +135,8 @@ Out of scope:
 
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
-| `.` | `dev` | `task/TASK-0002-native-double-sphere-stereo-support` | package root | Created from `0f7a9b2`; M1 implementation and task records are uncommitted. |
-| `third_party/ORB-SLAM3` | `master` at pinned `d7d179e` | `task/TASK-0002-native-double-sphere-stereo-support` | shared nested worktree | Branch created from the pinned commit; access uses a per-command safe-directory override. |
+| `.` | `dev` | `task/TASK-0002-native-double-sphere-stereo-support` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros` | Created from `0f7a9b2`; ready-to-merge at `e53cd1d` plus closeout records. |
+| `third_party/ORB-SLAM3` | `master` at pinned `d7d179e` | `task/TASK-0002-native-double-sphere-stereo-support` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros/third_party/ORB-SLAM3` | Ready-to-merge at integrated vendor commit `5ebad2f`; 6/6 CTests passed. |
 
 ## Dependencies, risks, and conflict assessment
 
@@ -155,13 +154,13 @@ Out of scope:
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M5` (blocked by TASK-0003).
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M5` (completed).
 The plan is authoritative for milestone state, deliverables, validation,
 dependencies, revisions, and change history.
 
 ## Documentation and ADR traceability
 
-- Changed path: `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`
+- Changed path: `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`
   Reason and supporting evidence: preserves the 2026-08-04 M5 reproduction,
   separates observations from hypotheses, and defines the staged diagnostic
   needed to locate why stereo initialization creates zero map points.
@@ -237,7 +236,7 @@ dependencies, revisions, and change history.
   `config/stereo/multi_cam_ds_cam0_cam2.yaml` from the supplied camchain, and
   an OpenCV FileStorage assertion verified its required DS fields and 4x4
   transform.
-- M1, M2, M3, and M4 are completed. M5 is blocked by TASK-0003.
+- M1 through M5 are completed. TASK-0003 is integrated and archived.
 - M2 currently adds `DoubleSphere.h/.cpp` and the DS camera type to the vendor
   core. The in-container vendor build and focused native test passed on
   2026-07-31. The test verifies Kalibr-equation projection/unprojection and
@@ -273,7 +272,13 @@ dependencies, revisions, and change history.
   keyframe matches, tracking failure, and an active-map reset. This is runtime
   failure evidence, but it does not yet identify extraction, correspondence,
   DS geometry, synchronization, or calibration consistency as the first
-  failing stage. See `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
+  failing stage. TASK-0003 subsequently identified and corrected the empty DS
+  stereo range and downstream memory defects. See
+  `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
+- Post-integration replay processed all 772 pairs at 1x without a crash or
+  memory failure and created four non-empty maps. It also logged 128 local-map
+  tracking failures, so M5 records successful native DS stereo point creation
+  and memory safety but unstable tracking quality.
 
 ## Validation
 
@@ -283,13 +288,15 @@ For M2, the vendor core build and registered `double_sphere_test` passed inside
 `orb-slam3-ros-dev` both before and after vendor commit `42cc916`; the full
 build emitted only existing upstream Eigen/g2o deprecation and clock-skew
 warnings. The validator retains its compatible schema-1 TASK-0001 archive
-warning. M5 has produced failure evidence, not successful tracking: the
-initial map contained zero points and was reset.
+warning. TASK-0003 post-integration validation passed 6/6 vendor CTests, the
+ROS build, workspace validation, and a complete 772-pair replay. The replay
+created non-empty maps without memory failure but logged 128 local-map tracking
+failures; this is the honest M5 evaluation result.
 
 ## Next action
 
-Keep M5 paused while proposed TASK-0003 is discussed and approved; resume only
-after TASK-0003 is integrated and its post-merge evidence satisfies M5.
+Review the TASK-0002 package and vendor commit ranges and obtain explicit
+approval before merging either task branch into its recorded mainline.
 
 ## Closure
 

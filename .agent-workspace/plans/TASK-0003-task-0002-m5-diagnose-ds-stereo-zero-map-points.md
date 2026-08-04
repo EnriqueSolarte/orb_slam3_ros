@@ -2,14 +2,14 @@
 
 Record schema: 2
 Task: TASK-0003
-Status: in-progress
+Status: archived
 Owner: Codex
-Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
+Dependencies: TASK-0002 M5 reproduction evidence; child integration completed
 Plan revision: 11
 Current milestone: M4
 
-The task is the durable diagnostic/fix contract. This plan is the evolving
-execution strategy. No milestone has execution authority yet.
+The task is the durable diagnostic/fix contract. This permanent plan preserves
+the completed execution strategy and milestone history.
 
 ## Milestone states
 
@@ -36,7 +36,7 @@ execution strategy. No milestone has execution authority yet.
 | M7 | Correct local-mapping rectified-depth indexing | `completed` | 1 | M6 | Vendor commit `161b12a` |
 | M8 | Materialize optimizer projection Jacobian | `completed` | 1 | M7 | Vendor commit `f5cf12e` |
 | M9 | Correct keyframe-culling stereo indexing | `completed` | 1 | M8 | Vendor commit `5ebad2f` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `ready-for-approval` | 6 | M9 | Branch replay complete; integration and post-merge replay remain |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `completed` | 6 | M9 | Integrated and post-integration replay passed the safety boundary |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -433,7 +433,7 @@ not reinterpret the duplicated right slot as a depth-vector index.
 
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
-State: `ready-for-approval`
+State: `completed`
 Revision: 6
 Depends on: M9
 
@@ -461,7 +461,7 @@ recorded resumption condition.
 Resolved supporting evidence moves to `.agent-workspace/archive/evidence/`;
 the permanent task and plan remain.
 
-### Branch validation
+### Closeout
 
 - **What:** Rebuilt g2o, ORB-SLAM3, and the ROS package consistently in Release
   mode, passed all six focused CTests, and replayed every supplied stereo pair
@@ -477,11 +477,15 @@ the permanent task and plan remain.
   orbslam3 --cmake-force-configure` passed; the replay publisher finished all
   772 streams; the tracking node processed 772 diagnostic pairs and produced
   no heap-corruption, allocation, sanitizer, segmentation, or abort report.
-- **Known limits:** Tracking was not stable. The node logged 213 local-map
-  tracking failures and three active-map resets. M4 cannot be marked completed
-  until both repositories are integrated and the required post-merge replay
-  is recorded. TASK-0002 M5 must treat tracking quality separately from the
-  now-correct non-zero stereo initialization and memory-safety result.
+- **Post-integration evidence:** Vendor integration fast-forwarded to
+  `5ebad2f`; package integration commit `e53cd1d` merged the child into the
+  TASK-0002 branch. The integrated state passed 6/6 CTests, the ROS package
+  build, workspace validation, and another 772/772-pair 1x replay. That replay
+  created four non-empty maps (84, 40, 68, and 74 points), logged no active-map
+  reset or memory failure, and still logged 128 local-map tracking failures.
+- **Known limits:** Tracking is not stable. TASK-0002 M5 owns that honest
+  evaluation result; stable-tracking correction requires separately approved
+  scope if it is pursued.
 
 ## Plan change log
 
@@ -499,3 +503,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M8, M9, M4 | Closed M8; added and started M9; revised M4 dependency | M8 passed bundle adjustment, then ASan exposed combined-index depth access in keyframe culling | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M9, M4 | Closed M9; started M4 revision 5 | M9 passed repeated culling and mapping cycles with no ASan report; full replay is now unblocked | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M4 | Revision 6: branch validation complete; ready for integration approval | Consistent Release tests/build passed and all 772 pairs produced stereo points without a crash, but tracking remained unstable | verified; integration and post-merge validation pending |
+| 2026-08-04 | M4 | Completed and archived TASK-0003 | Child commits were integrated into both TASK-0002 branches and the integrated 772-pair replay passed without a memory failure | verified under the user's execute-all-milestones instruction |

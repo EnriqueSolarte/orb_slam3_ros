@@ -1,6 +1,6 @@
 # TASK-0003 diagnostic from TASK-0002 M5: stereo initialization creates zero map points
 
-- Status: open
+- Status: resolved and archived
 - Date observed: 2026-08-04
 - Task: TASK-0003
 - Parent task: TASK-0002
@@ -109,7 +109,7 @@ fix must then be validated with both the focused diagnostic and M5 live replay.
 
 ## Traceability
 
-- Child task: `.agent-workspace/tasks/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
+- Child task: `.agent-workspace/archive/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
 - Parent task: `.agent-workspace/tasks/TASK-0002-native-double-sphere-stereo-support.md`
 - Child plan: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
 - Parent plan: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
@@ -331,3 +331,13 @@ therefore supports two separate conclusions:
    After integration and post-merge validation, TASK-0002 M5 must record this
    result honestly and either accept the failed tracking-quality evaluation or
    extract a separate, dependent issue task for that concern.
+
+## Post-integration confirmation
+
+Package integration commit `e53cd1d` and vendor fast-forward `5ebad2f` passed
+the focused 6/6 CTests, ROS build, and agent-workspace validation. A second
+complete 1x replay processed all 772 pairs, created four non-empty maps with
+84, 40, 68, and 74 points, and reported no heap, sanitizer, allocation,
+segmentation, or abort failure. It logged 128 local-map tracking failures, so
+the resolved evidence closes the zero-point and memory-safety issue while
+preserving unstable tracking as TASK-0002 M5's measured outcome.

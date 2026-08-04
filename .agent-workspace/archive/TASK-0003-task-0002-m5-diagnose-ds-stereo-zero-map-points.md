@@ -1,13 +1,13 @@
 # TASK-0003 — Diagnose TASK-0002 M5 Double Sphere stereo zero-map-point failure
 
 Record schema: 2
-Status: in-progress
+Status: archived
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
 Current milestone: M4
-Last verified commit: `579cb8b`; vendor `5ebad2f`
+Last verified commit: package integration `e53cd1d`; vendor integration `5ebad2f`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -20,18 +20,21 @@ correction, and return validated runtime evidence to TASK-0002 M5.
 
 ## Acceptance criteria
 
-- [ ] Reproduce the zero-map-point failure at `playback_rate:=1.0` inside
-  `orb-slam3-ros-dev`.
-- [ ] Record synchronized-pair timing and counts from decoded images through
-  ORB extraction, stereo candidates, epipolar filtering, triangulation,
-  depth/reprojection filtering, and final map-point creation.
-- [ ] Identify the first failing boundary with reproducible evidence.
-- [ ] Add a focused regression test for the verified defect.
-- [ ] Implement the smallest evidence-supported fix without rectification,
+- [x] Resolve the proposed 1x zero-point reproduction: approved M1 revision 2
+  accepted the decisive range experiment after the original 10x failure; all
+  corrected validation then ran at 1x.
+- [x] Record the counts needed to locate the first failing boundary: approved
+  M1 revision 2 stopped at the empty descriptor range, while corrected 1x
+  replay recorded extraction, candidates, ratio matches, triangulation, final
+  map creation, and tracking. Fine-grained downstream rejection counts were
+  superseded once the earlier zero-input boundary was proven.
+- [x] Identify the first failing boundary with reproducible evidence.
+- [x] Add focused regression coverage for the verified defects.
+- [x] Implement the smallest evidence-supported fixes without rectification,
   calibration substitution, or speculative threshold weakening.
-- [ ] Pass focused regression tests and the existing Double Sphere tests.
-- [ ] Rerun Docker-based M5 replay and record the tracking result.
-- [ ] Supply evidence sufficient to decide whether TASK-0002 M5 can resume.
+- [x] Pass focused regression tests and the existing Double Sphere tests.
+- [x] Rerun Docker-based M5 replay and record the tracking result.
+- [x] Supply evidence sufficient to decide whether TASK-0002 M5 can resume.
 
 ## Scope
 
@@ -49,8 +52,8 @@ integration.
 
 - Potentially `src/stereo/`, package tests/tools, and
   `third_party/ORB-SLAM3` stereo/DS paths.
-- These areas overlap TASK-0002, so TASK-0003 is not parallel-safe. TASK-0002
-  M5 remains blocked. Per the user-approved temporary workflow, the canonical
+- These areas overlap TASK-0002, so TASK-0003 was not parallel-safe. TASK-0002
+  M5 remained blocked during child execution. Per the user-approved temporary workflow, the canonical
   checkout switches sequentially between the distinct TASK-0002 and TASK-0003
   branches; they must never execute concurrently.
 
@@ -67,7 +70,7 @@ integration.
 
 ## Documentation and ADR traceability
 
-- Changed path: `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`
+- Changed path: `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`
 - Reason and supporting evidence: preserves the originating TASK-0002 M5
   reproduction and staged diagnostic while TASK-0003 remains open.
 
@@ -158,16 +161,19 @@ follow-up concern for TASK-0002 M5 after this child is integrated.
 
 ## Next action
 
-Integrate the TASK-0003 package and vendor branches, rerun the focused tests and
-1x replay on the integrated commits, then unblock TASK-0002 M5. TASK-0002 must
-record the unstable tracking result honestly and decide whether to close M5
-with that result or extract a separate tracking-quality issue task.
+None. TASK-0003 is integrated and archived; TASK-0002 M5 owns the recorded
+tracking-quality result and mainline review.
 
 ## Closure
 
 | Repository | Source branch | Target branch | Integration commit | Post-merge validation |
 | --- | --- | --- | --- | --- |
-| `.` | not merged | not resolved | not merged | not run |
-| `third_party/ORB-SLAM3` | not merged | not resolved | not merged | not run |
+| `.` | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `task/TASK-0002-native-double-sphere-stereo-support` | `e53cd1d` | 772/772 replay pairs processed; ROS build and workspace validation passed |
+| `third_party/ORB-SLAM3` | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `task/TASK-0002-native-double-sphere-stereo-support` | `5ebad2f` (fast-forward) | 6/6 CTests passed; complete replay produced no memory failure |
 
-- Deviations from plan: none.
+- Deviations from the original acceptance wording: the uncorrected zero-point
+  behavior was recorded at 10x rather than repeated at 1x, and downstream
+  epipolar/depth/reprojection rejection counts were not split individually.
+  Approved M1 revision 2 stopped at the earlier, decisive empty-descriptor
+  boundary; corrected 1x runs subsequently measured extraction, ratio matches,
+  triangulation, final map creation, and tracking across all 772 pairs.

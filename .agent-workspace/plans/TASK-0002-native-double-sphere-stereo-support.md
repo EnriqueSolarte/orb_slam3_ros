@@ -2,10 +2,10 @@
 
 Record schema: 2
 Task: TASK-0002
-Status: blocked
+Status: ready-to-merge
 Owner: Codex
-Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only; blocked by TASK-0003
-Plan revision: 8
+Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only; TASK-0003 integrated
+Plan revision: 9
 Current milestone: M5
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
@@ -31,7 +31,7 @@ The task is the durable goal and integration contract. This plan is the permanen
 | M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
 | M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
 | M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit `18b62ac`; package CTest and build passed. |
-| M5 | Raw dataset evaluation | `blocked` | 6 | M3, M4 | Replay reaches initialization but creates zero map points; staged diagnosis is next. |
+| M5 | Raw dataset evaluation | `completed` | 7 | M3, M4, TASK-0003 | Integrated 772-pair replay documented non-empty maps and unstable tracking. |
 
 ## M1 — Configuration contract and Kalibr converter
 
@@ -318,9 +318,9 @@ the unrelated `docker/docker_run.sh`.
 
 ## M5 — Raw dataset evaluation
 
-State: `blocked`
-Revision: 6
-Depends on: M3, M4
+State: `completed`
+Revision: 7
+Depends on: M3, M4, TASK-0003
 
 ### Deliverable
 
@@ -352,10 +352,10 @@ The evaluation result is documented honestly, including a failed initialization 
 
 ### Decisions and risks
 
-The evaluation depends on M3 and M4 and does not authorize modifications to `camera_dataset_replay`.
-TASK-0003 is the blocking child dependency. M5 must not execute in parallel or
-resume until TASK-0003 is integrated and its post-merge evidence satisfies the
-M5 resumption condition.
+The evaluation depends on M3 and M4 and does not authorize modifications to
+`camera_dataset_replay`. TASK-0003 was the blocking child dependency and did
+not execute in parallel with M5; its integrated post-merge evidence satisfied
+the recorded resumption condition.
 The container mounts the workspace but not necessarily the raw recording; this
 is acceptable when the replay publisher runs on the host and exposes topics
 through host networking.
@@ -370,7 +370,7 @@ failure, and the map reset are downstream effects.
 The absent green viewer markers do not prove zero ORB keypoints. Extraction,
 stereo matching, DS geometric rejection, calibration/topic consistency, and
 10x synchronization remain open hypotheses. Evidence and the diagnostic
-sequence are in `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
+sequence are in `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
 
 ### Diagnostic sequence
 
@@ -379,6 +379,19 @@ sequence are in `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-point
 3. Record counts at extraction, matching, epipolar, triangulation, depth,
    reprojection, and final map-point boundaries.
 4. Revise implementation only after locating the first failing boundary.
+
+### Closeout
+
+- **What:** Integrated TASK-0003 and repeated the complete selected-pair replay
+  at 1x on the integrated package/vendor state.
+- **Why:** The child proved that an empty DS stereo-eligible range caused zero
+  map points and corrected every downstream memory defect reached by the data.
+- **Evidence:** Vendor CTest passed 6/6, the ROS package build and workspace
+  validation passed, and all 772 pairs were processed. Four maps initialized
+  with 84, 40, 68, and 74 points; no memory failure or crash occurred.
+- **Result:** Tracking was unstable, with 128 local-map tracking failures. M5's
+  completion condition requires an honest evaluation result, not a successful
+  trajectory, so the milestone is complete with that limitation recorded.
 
 ## Plan change log
 
@@ -411,3 +424,4 @@ sequence are in `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-point
 | 2026-07-31 | M3 | State changed to `in-progress` | M2 completed; user previously approved sequential milestone execution | approved |
 | 2026-08-04 | M5 | Revision 5: zero-map-point failure and diagnostic sequence | Replay reached initialization but created no usable map points | user-reported evidence; diagnosis not yet approved for implementation |
 | 2026-08-04 | M5 | Revision 6: blocked by TASK-0003 | Independently diagnosable failure extracted under the issue-task protocol | user approved task extraction; TASK-0003 execution pending |
+| 2026-08-04 | M5 | Revision 7: completed after TASK-0003 integration | Integrated replay produced non-empty maps without memory failure and honestly recorded unstable tracking | verified |
