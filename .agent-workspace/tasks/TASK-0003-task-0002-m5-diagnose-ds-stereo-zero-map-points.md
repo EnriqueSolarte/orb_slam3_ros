@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M3
-Last verified commit: `20812c9`; vendor `f4153e9`
+Current milestone: M6
+Last verified commit: `043b457`; vendor `4da5914`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -63,7 +63,7 @@ integration.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M3.
+`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M6.
 
 ## Documentation and ADR traceability
 
@@ -87,6 +87,12 @@ left-plus-right loop indexed right-camera entries through `mvCurrentKeys`, the
 left-only vector. The ROS wrapper is not the owning fault path because
 `System::TrackStereo()` clones both images before synchronous tracking.
 
+M3 aligned g2o and ORB-SLAM3 on C++14 and corrected `FrameDrawer`'s combined
+left/right keypoint selection. ASan replay passed the former second-frame
+boundary, then exposed a later relocalization overflow in
+`ORBmatcher::SearchByProjection()` when a combined keyframe map-point index was
+used against the left-only `mvKeysUn` vector.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -98,11 +104,14 @@ left-only vector. The ROS wrapper is not the owning fault path because
 - Rebuilding instrumented g2o with `CMAKE_CXX_STANDARD=14` removed the
   allocator mismatch; the same replay then reported the first downstream
   failure as a heap-buffer-overflow at `FrameDrawer.cc:425`.
+- M3 focused ASan CTest passed 4/4, and the ROS ASan build completed.
+- M3 replay processed four stereo pairs without either prior memory error, then
+  ASan reported the new relocalization overflow at `ORBmatcher.cc:1973`.
 
 ## Next action
 
-Implement M3 revision 2 and validate both memory corrections under ASan through
-the former second-frame failure boundary.
+Execute M6: correct and regression-test combined keyframe indexing in the
+relocalization orientation check.
 
 ## Closure
 

@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 5
-Current milestone: M3
+Plan revision: 6
+Current milestone: M6
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -31,8 +31,9 @@ execution strategy. No milestone has execution authority yet.
 | M1 | Reproduce and measure the pipeline | `completed` | 2 | none | Empty range confirmed; 84-point map initialized |
 | M5 | Isolate second-frame heap corruption | `completed` | 2 | M1 | ABI bad-free and viewer overflow isolated |
 | M2 | Determine root cause and approve correction | `completed` | 3 | M5 | Correction approved 2026-08-04 |
-| M3 | Implement focused fix and regression test | `in-progress` | 2 | M2 | Approved 2026-08-04 |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
+| M3 | Implement focused fix and regression test | `completed` | 2 | M2 | Vendor commit `4da5914` |
+| M6 | Correct relocalization stereo indexing | `in-progress` | 1 | M3 | Later ASan overflow at `ORBmatcher.cc:1973` |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 2 | M6 | Full replay gated on M6 |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -181,7 +182,7 @@ the first.
 
 ## M3 — Implement focused fix and regression test
 
-State: `in-progress`
+State: `completed`
 Revision: 2
 Depends on: M2
 
@@ -212,11 +213,62 @@ The verified defect is corrected without regressing existing DS geometry.
 Use the recorded task branches in the canonical checkouts. Preserve combined
 map-point/outlier indexing and translate only the keypoint coordinate source.
 
-## M4 — Validate live replay and hand back to TASK-0002 M5
+### Closeout
 
-State: `proposed`
+- **What:** Required C++14 for standalone g2o and made `FrameDrawer` translate
+  combined indices to left/right keypoints with bounds-checked access.
+- **Why:** Eigen allocator semantics differed across C++14/C++17, and the
+  viewer preparation loop read right-camera indices from the left vector.
+- **How:** g2o now declares the same standard as ORB-SLAM3. `FrameDrawer`
+  centralizes combined-index translation and reuses the selected keypoint for
+  matched and outlier paths.
+- **Where:** Vendor commit `4da5914`; `Thirdparty/g2o/CMakeLists.txt`,
+  `include/FrameDrawer.h`, `src/FrameDrawer.cc`, and
+  `test/frame_drawer_stereo_index_test.cpp`.
+- **Evidence:** ASan CTest passed 4/4; the ROS ASan build completed; 1x replay
+  passed the former second-frame bad-free and viewer-overflow boundaries.
+- **Known limits:** A later relocalization path exposed a separate combined-index
+  overflow at `src/ORBmatcher.cc:1973`, now owned by M6. Full replay is pending.
+
+## M6 — Correct relocalization stereo indexing
+
+State: `in-progress`
 Revision: 1
 Depends on: M3
+
+### Deliverable
+
+A bounds-safe orientation check for combined left/right keyframe feature
+indices during projection-based relocalization, with focused regression.
+
+### Scope
+
+- Translate keyframe index `i` through `NLeft` before reading its orientation.
+- Keep current-frame projection search on the left camera and preserve descriptor,
+  map-point, threshold, and histogram behavior.
+- Add a focused test for left and right keyframe orientation lookup.
+
+### Validation
+
+- Focused combined-index regression test and existing 4 DS tests.
+- ASan rebuild and 1x replay beyond the former fourth-pair failure.
+
+### Completion condition
+
+Relocalization no longer reads either keypoint vector out of bounds, and ASan
+passes the previously failing path.
+
+### Decisions and risks
+
+This is the same dual-camera representation boundary but an independently
+verified call path. The user's instruction to execute all TASK-0003 milestones
+authorizes sequential execution; M4 remains gated until M6 passes.
+
+## M4 — Validate live replay and hand back to TASK-0002 M5
+
+State: `pending`
+Revision: 2
+Depends on: M6
 
 ### Deliverable
 
@@ -252,3 +304,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M1, M5, M2 | Closed M1; added M5 and revised M2 dependency | Full-image matching restored 84 map points but exposed second-frame heap corruption | approved by user |
 | 2026-08-04 | M5, M2 | Closed M5 revision 2; promoted M2 revision 3 for approval | ASan proved a C++14/C++17 Eigen allocator ABI mismatch, then exposed combined-index misuse in `FrameDrawer::Update()` | M5 evidence complete; M2 execution pending user approval |
 | 2026-08-04 | M2, M3 | Closed M2; started M3 revision 2 | User approved the proposed two-part correction and asked to proceed | approved by user |
+| 2026-08-04 | M3, M6, M4 | Closed M3; added and started M6; revised M4 dependency | M3 passed its former boundary, then ASan exposed a later relocalization combined-index overflow | approved by user's execute-all-milestones instruction |

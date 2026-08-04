@@ -196,3 +196,25 @@ index reads beyond it. The right coordinate must come from
 The proposal does not alter calibration, DS geometry, thresholds, ROS message
 ownership, viewer concurrency, or the full-image overlap correction. Full
 772-frame validation remains a later milestone.
+
+## 2026-08-04 M3 result and M6 finding
+
+Vendor commit `4da5914` aligns standalone g2o with ORB-SLAM3's C++14 build and
+corrects `FrameDrawer` left/right keypoint selection. The focused ASan CTest
+selection passed 4/4, including the new combined-index regression. The ROS ASan
+build also completed.
+
+At 1x, replay passed both prior second-frame failures and processed further
+pairs. After tracking reported a local-map failure and entered relocalization,
+ASan reported a new heap-buffer-overflow at `ORBmatcher.cc:1973`:
+
+```text
+ORBmatcher::SearchByProjection(Frame&, KeyFrame*, ...)  ORBmatcher.cc:1973
+Tracking::Relocalization()                              Tracking.cc:3718
+```
+
+The loop iterates the keyframe's combined `NLeft + NRight` map-point vector,
+but the orientation check reads `pKF->mvKeysUn[i]`, which contains left-camera
+keypoints only. A right-camera map-point index therefore reads beyond that
+vector. M6 owns the corresponding left/right keypoint translation and focused
+regression before full replay resumes.
