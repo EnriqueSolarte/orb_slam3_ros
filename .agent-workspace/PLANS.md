@@ -1,4 +1,4 @@
-| in-progress | M1 | TASK-0002 M5 reproduction evidence |# Plan index
+# Plan index
 
 Detailed execution state belongs only in the linked permanent plan.
 
