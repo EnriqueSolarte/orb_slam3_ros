@@ -1,7 +1,7 @@
 # TASK-0002 — Native Kalibr Double Sphere stereo support
 
 Record schema: 2
-Status: in-progress
+Status: blocked
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
@@ -9,6 +9,11 @@ Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-suppo
 Current milestone: M5
 Last verified commit: `feat(M4): validate DS CameraInfo before tracking`
 Definition approval: approved 2026-07-30
+Blocked by: TASK-0003
+
+M5 runtime evidence must be produced inside the active `orb-slam3-ros-dev`
+Docker container; host-side topic publication is allowed through host
+networking, but host-only checks do not complete the evaluation.
 
 Architecture and milestones were approved on 2026-07-30. The user approved
 Milestone 1 execution on 2026-07-31.
@@ -109,7 +114,7 @@ Out of scope:
   the camera-pair transform correctly.
 - [x] Full-width, raw-image DS stereo feature matching and ray triangulation
   make no unsafe `Pinhole` or `KannalaBrandt8` casts.
-- [ ] The ROS node accepts parameterized stereo image and CameraInfo topics,
+- [x] The ROS node accepts parameterized stereo image and CameraInfo topics,
   validates compatible live metadata against YAML once before tracking, and
   does not rectify images.
 - [ ] Raw replay of a selected synchronized fisheye/DS camera pair produces
@@ -150,11 +155,22 @@ Out of scope:
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M4` (pending approval).
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M5` (blocked by TASK-0003).
 The plan is authoritative for milestone state, deliverables, validation,
 dependencies, revisions, and change history.
 
 ## Documentation and ADR traceability
+
+- Changed path: `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`
+  Reason and supporting evidence: preserves the 2026-08-04 M5 reproduction,
+  separates observations from hypotheses, and defines the staged diagnostic
+  needed to locate why stereo initialization creates zero map points.
+
+- Changed path: `how-to-use-stereo-fish-eye-setting.md`
+  Reason and supporting evidence: M5 user-requested runbook documents the
+  current Docker-only DS stereo workflow, Kalibr-to-physical-topic mapping,
+  CameraInfo validation contract, raw-image requirement, exact commands, and
+  failure interpretation without changing calibration at runtime.
 
 - Changed path: `.agent-workspace/PLANS.md`
   Reason and supporting evidence: user-approved cleanup on 2026-07-30 keeps
@@ -221,7 +237,7 @@ dependencies, revisions, and change history.
   `config/stereo/multi_cam_ds_cam0_cam2.yaml` from the supplied camchain, and
   an OpenCV FileStorage assertion verified its required DS fields and 4x4
   transform.
-- M1, M2, and M3 are completed. M4 is pending explicit approval.
+- M1, M2, M3, and M4 are completed. M5 is blocked by TASK-0003.
 - M2 currently adds `DoubleSphere.h/.cpp` and the DS camera type to the vendor
   core. The in-container vendor build and focused native test passed on
   2026-07-31. The test verifies Kalibr-equation projection/unprojection and
@@ -249,6 +265,16 @@ dependencies, revisions, and change history.
   --packages-select orbslam3` passed. The build retained only existing
   deprecation and Docker mount clock-skew warnings.
 
+- M4 completed in root commit `18b62ac` (`feat(M4): validate DS CameraInfo
+  before tracking`). The wrapper, focused validator test, package build, and
+  workspace validation passed as recorded in the plan.
+- During M5 replay on 2026-08-04, ORB-SLAM3 reached stereo initialization but
+  reported `New Map created with 0 points`, then fewer than 15 reference
+  keyframe matches, tracking failure, and an active-map reset. This is runtime
+  failure evidence, but it does not yet identify extraction, correspondence,
+  DS geometry, synchronization, or calibration consistency as the first
+  failing stage. See `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
+
 ## Validation
 
 M1 validation passed: focused unit tests, a real-camchain conversion, OpenCV
@@ -257,12 +283,13 @@ For M2, the vendor core build and registered `double_sphere_test` passed inside
 `orb-slam3-ros-dev` both before and after vendor commit `42cc916`; the full
 build emitted only existing upstream Eigen/g2o deprecation and clock-skew
 warnings. The validator retains its compatible schema-1 TASK-0001 archive
-warning.
+warning. M5 has produced failure evidence, not successful tracking: the
+initial map contained zero points and was reset.
 
 ## Next action
 
-Implement M3: load the DS settings schema, construct DS cameras, and reject a
-monocular DS configuration with an actionable startup error.
+Keep M5 paused while proposed TASK-0003 is discussed and approved; resume only
+after TASK-0003 is integrated and its post-merge evidence satisfies M5.
 
 ## Closure
 

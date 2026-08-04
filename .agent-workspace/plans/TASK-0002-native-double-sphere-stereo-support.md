@@ -2,10 +2,10 @@
 
 Record schema: 2
 Task: TASK-0002
-Status: in-progress
+Status: blocked
 Owner: Codex
-Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only
-Plan revision: 5
+Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only; blocked by TASK-0003
+Plan revision: 8
 Current milestone: M5
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
@@ -30,8 +30,8 @@ The task is the durable goal and integration contract. This plan is the permanen
 | M1 | Configuration contract and Kalibr converter | `completed` | 2 | none | Converter and validation completed 2026-07-31. |
 | M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
 | M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
-| M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit pending; package CTest and build passed. |
-| M5 | Raw dataset evaluation | `in-progress` | 3 | M3, M4 | M4 completed; sequential execution previously approved. |
+| M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit `18b62ac`; package CTest and build passed. |
+| M5 | Raw dataset evaluation | `blocked` | 6 | M3, M4 | Replay reaches initialization but creates zero map points; staged diagnosis is next. |
 
 ## M1 — Configuration contract and Kalibr converter
 
@@ -318,8 +318,8 @@ the unrelated `docker/docker_run.sh`.
 
 ## M5 — Raw dataset evaluation
 
-State: `in-progress`
-Revision: 3
+State: `blocked`
+Revision: 6
 Depends on: M3, M4
 
 ### Deliverable
@@ -328,13 +328,23 @@ Replay raw synchronized images from a selected fisheye/DS camera pair, run DS st
 
 ### Scope
 
-A selected synchronized fisheye/DS pair from the supplied replay data, or an equivalent recorded input, and recorded evaluation evidence.
+A selected synchronized fisheye/DS pair from the supplied replay data, or an equivalent recorded input, recorded evaluation evidence, and the user-facing runbook `how-to-use-stereo-fish-eye-setting.md`.
+
+### Execution environment
+
+Run the M5 build, DS stereo process, and runtime evaluation inside the active
+`orb-slam3-ros-dev` Docker container. Source `/opt/ros/jazzy/setup.bash` and
+the mounted workspace overlay there, and use the mounted
+`/workspace/orbslam3_ros_ws` paths for the vocabulary and generated DS YAML.
+Host-side topic publishers are permitted through Docker host networking, but
+host-only builds, logs, or static checks are not M5 runtime evidence.
 
 ### Validation
 
-- Clean build.
+- Clean build inside `orb-slam3-ros-dev` after sourcing the ROS environment.
 - Selected-pair timestamp synchronization and calibration check.
-- Feature-match, triangulation, and tracking runtime evidence.
+- Feature-match, triangulation, and tracking runtime evidence observed from
+  the DS stereo process inside `orb-slam3-ros-dev`.
 
 ### Completion condition
 
@@ -343,6 +353,32 @@ The evaluation result is documented honestly, including a failed initialization 
 ### Decisions and risks
 
 The evaluation depends on M3 and M4 and does not authorize modifications to `camera_dataset_replay`.
+TASK-0003 is the blocking child dependency. M5 must not execute in parallel or
+resume until TASK-0003 is integrated and its post-merge evidence satisfies the
+M5 resumption condition.
+The container mounts the workspace but not necessarily the raw recording; this
+is acceptable when the replay publisher runs on the host and exposes topics
+through host networking.
+
+### Observed runtime failure
+
+On 2026-08-04, `stereo-test` replay at `playback_rate:=10.0` reached stereo
+initialization inside `orb-slam3-ros-dev`, but ORB-SLAM3 reported `New Map
+created with 0 points`. Fewer than 15 reference-keyframe matches, tracking
+failure, and the map reset are downstream effects.
+
+The absent green viewer markers do not prove zero ORB keypoints. Extraction,
+stereo matching, DS geometric rejection, calibration/topic consistency, and
+10x synchronization remain open hypotheses. Evidence and the diagnostic
+sequence are in `.agent-workspace/evidence/TASK-0003-task-0002-m5-zero-map-points-diagnostic.md`.
+
+### Diagnostic sequence
+
+1. Repeat at `playback_rate:=1.0`; record topic rates and paired timestamp deltas.
+2. If zero points persist, send one synchronized pair through production ORB/DS paths.
+3. Record counts at extraction, matching, epipolar, triangulation, depth,
+   reprojection, and final map-point boundaries.
+4. Revise implementation only after locating the first failing boundary.
 
 ## Plan change log
 
@@ -352,6 +388,12 @@ The evaluation depends on M3 and M4 and does not authorize modifications to `cam
   commit `d6d9b18`, warnings, and remaining M4/M5 limits.
 - Revision 5 (2026-07-31): opened M4 under the user's previously approved
   sequential-milestone authority after M3 completion.
+- Revision 6 (2026-07-31): user required M5 runtime evaluation evidence to be
+  produced inside `orb-slam3-ros-dev`; host checks alone are insufficient.
+- Revision 7 (2026-08-04): recorded the M5 zero-map-point failure, linked the
+  durable diagnostic, and defined a staged transport-to-geometry investigation.
+- Revision 8 (2026-08-04): extracted the zero-map-point diagnosis into
+  proposed TASK-0003 and blocked M5 pending its integrated result.
 
 | Date | Milestone | Change | Reason | Approval |
 | --- | --- | --- | --- | --- |
@@ -367,3 +409,5 @@ The evaluation depends on M3 and M4 and does not authorize modifications to `cam
 | 2026-07-31 | M2 | CTest registration and readable model implementation | Native test exposed and then verified a closest-ray refactor sign correction before commit | verified |
 | 2026-07-31 | M2 | State changed to `completed` | Vendor commit `42cc916` passed post-commit CTest and committed-diff inspection | verified |
 | 2026-07-31 | M3 | State changed to `in-progress` | M2 completed; user previously approved sequential milestone execution | approved |
+| 2026-08-04 | M5 | Revision 5: zero-map-point failure and diagnostic sequence | Replay reached initialization but created no usable map points | user-reported evidence; diagnosis not yet approved for implementation |
+| 2026-08-04 | M5 | Revision 6: blocked by TASK-0003 | Independently diagnosable failure extracted under the issue-task protocol | user approved task extraction; TASK-0003 execution pending |
