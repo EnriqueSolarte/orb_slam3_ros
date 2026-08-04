@@ -243,3 +243,26 @@ rectified-stereo slots and does not represent the second camera. The read is
 therefore invalid for a right-camera match. M7 will short-circuit rectified
 coordinate and depth access whenever `mpCamera2` is present, preserving the
 existing dual-camera triangulation path.
+
+## 2026-08-04 M7 result and M8 finding
+
+Vendor commit `161b12a` prevents dual-camera local mapping from reading the
+left-only rectified coordinate/depth arrays with combined right-camera indices.
+The focused test proves that a large dual-camera index does not touch an empty
+rectified vector, while classic rectified access remains bounds checked. All
+six ASan CTests passed.
+
+Replay passed the former `LocalMapping.cc:500` boundary and reached local bundle
+adjustment. ASan then reported:
+
+```text
+AddressSanitizer: stack-use-after-scope
+EdgeSE3ProjectXYZ::linearizeOplus()  OptimizableTypes.cpp:152
+Optimizer::LocalBundleAdjustment()   Optimizer.cc:1411
+```
+
+At line 150, `auto projectJac = -pCamera->projectJac(xyz_trans)` deduces an
+Eigen lazy negation expression. That expression references the matrix returned
+by `projectJac()`, but the returned temporary expires at the semicolon. Lines
+152 and 159 then evaluate the dangling expression. M8 will materialize it as an
+explicit `Eigen::Matrix<double, 2, 3>` without changing the Jacobian formula.

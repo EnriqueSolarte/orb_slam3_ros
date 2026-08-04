@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M7
-Last verified commit: `a781891`; vendor `28ecb3e`
+Current milestone: M8
+Last verified commit: `6a839c5`; vendor `161b12a`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -99,6 +99,12 @@ dual-camera match index `idx2` may address `mvKeysRight`, but the code also uses
 it unconditionally against left-only `mvuRight`. M7 owns this distinct
 rectified-stereo versus dual-camera representation boundary.
 
+M7 short-circuited those rectified coordinate/depth reads and passed its former
+ASan boundary. Local bundle adjustment then exposed a separate stack-use-after-
+scope: `auto` retained a lazy negation expression referencing a projection-
+Jacobian temporary after the temporary had been destroyed. M8 owns explicit
+matrix materialization at that boundary.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -115,11 +121,13 @@ rectified-stereo versus dual-camera representation boundary.
   ASan reported the new relocalization overflow at `ORBmatcher.cc:1973`.
 - M6 focused ASan CTest passed 5/5. Replay completed relocalization, then ASan
   reported the next overflow at `LocalMapping.cc:500` in the mapping thread.
+- M7 focused ASan CTest passed 6/6. Replay entered local bundle adjustment,
+  where ASan reported stack-use-after-scope at `OptimizableTypes.cpp:152`.
 
 ## Next action
 
-Execute M7: prevent dual-camera local mapping from indexing rectified-stereo
-coordinate/depth vectors with combined right-camera indices.
+Execute M8: materialize the negated camera projection Jacobian before reuse in
+`EdgeSE3ProjectXYZ::linearizeOplus()`.
 
 ## Closure
 

@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 7
-Current milestone: M7
+Plan revision: 8
+Current milestone: M8
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -33,8 +33,9 @@ execution strategy. No milestone has execution authority yet.
 | M2 | Determine root cause and approve correction | `completed` | 3 | M5 | Correction approved 2026-08-04 |
 | M3 | Implement focused fix and regression test | `completed` | 2 | M2 | Vendor commit `4da5914` |
 | M6 | Correct relocalization stereo indexing | `completed` | 1 | M3 | Vendor commit `28ecb3e` |
-| M7 | Correct local-mapping rectified-depth indexing | `in-progress` | 1 | M6 | Later ASan overflow at `LocalMapping.cc:500` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 3 | M7 | Full replay gated on M7 |
+| M7 | Correct local-mapping rectified-depth indexing | `completed` | 1 | M6 | Vendor commit `161b12a` |
+| M8 | Materialize optimizer projection Jacobian | `in-progress` | 1 | M7 | Later ASan lifetime error at `OptimizableTypes.cpp:152` |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 4 | M8 | Full replay gated on M8 |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -283,7 +284,7 @@ authorizes sequential execution; M4 remains gated until M6 passes.
 
 ## M7 — Correct local-mapping rectified-depth indexing
 
-State: `in-progress`
+State: `completed`
 Revision: 1
 Depends on: M6
 
@@ -317,11 +318,61 @@ right-camera match, and ASan passes the previously failing path.
 entries in dual-camera frames. The correction must short-circuit those reads;
 it must not reinterpret a right-camera combined index as a rectified match.
 
+### Closeout
+
+- **What:** Local mapping no longer reads classic rectified-stereo coordinates
+  for dual-camera features.
+- **Why:** A combined right-camera index is valid for `mvKeysRight` but outside
+  the left-only `mvuRight` and `mvDepth` arrays.
+- **How:** A focused helper returns no rectified observation without touching
+  the coordinate vector when a second camera exists; rectified stereo keeps
+  bounds-checked access and its existing validity rule.
+- **Where:** Vendor commit `161b12a`; `include/StereoFeatureAccess.h`,
+  `src/LocalMapping.cc`, and `test/stereo_feature_access_test.cpp`.
+- **Evidence:** ASan CTest passed 6/6. Replay passed the former
+  `LocalMapping.cc:500` overflow and entered local bundle adjustment.
+- **Known limits:** ASan next found a separate Eigen expression lifetime error
+  at `src/OptimizableTypes.cpp:152`, now owned by M8.
+
+## M8 — Materialize optimizer projection Jacobian
+
+State: `in-progress`
+Revision: 1
+Depends on: M7
+
+### Deliverable
+
+Eliminate the dangling Eigen expression used by
+`EdgeSE3ProjectXYZ::linearizeOplus()` during local bundle adjustment.
+
+### Scope
+
+- Materialize the negated camera projection Jacobian as an explicit
+  `Eigen::Matrix<double, 2, 3>` before using it twice.
+- Preserve Jacobian mathematics, optimizer configuration, and camera models.
+
+### Validation
+
+- Existing 6 ASan CTests.
+- ASan 1x replay through local bundle adjustment beyond the former
+  `OptimizableTypes.cpp:152` failure.
+
+### Completion condition
+
+The optimizer no longer reads a destroyed projection-Jacobian temporary, and
+ASan passes the previously failing bundle-adjustment path.
+
+### Decisions and risks
+
+`auto projectJac = -pCamera->projectJac(xyz_trans)` stores an Eigen lazy
+expression referring to the returned temporary, which expires at the
+semicolon. Explicit matrix materialization is the minimal lifetime correction.
+
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
 State: `pending`
-Revision: 3
-Depends on: M7
+Revision: 4
+Depends on: M8
 
 ### Deliverable
 
@@ -359,3 +410,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M2, M3 | Closed M2; started M3 revision 2 | User approved the proposed two-part correction and asked to proceed | approved by user |
 | 2026-08-04 | M3, M6, M4 | Closed M3; added and started M6; revised M4 dependency | M3 passed its former boundary, then ASan exposed a later relocalization combined-index overflow | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M6, M7, M4 | Closed M6; added and started M7; revised M4 dependency | M6 passed relocalization, then ASan exposed left-only `mvuRight` access in dual-camera local mapping | approved by user's execute-all-milestones instruction |
+| 2026-08-04 | M7, M8, M4 | Closed M7; added and started M8; revised M4 dependency | M7 passed its local-mapping overflow, then ASan exposed a dangling Eigen lazy expression in bundle adjustment | approved by user's execute-all-milestones instruction |
