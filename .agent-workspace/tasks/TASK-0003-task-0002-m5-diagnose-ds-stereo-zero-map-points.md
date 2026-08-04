@@ -1,12 +1,12 @@
 # TASK-0003 — Diagnose TASK-0002 M5 Double Sphere stereo zero-map-point failure
 
 Record schema: 2
-Status: ready
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M2
+Current milestone: M3
 Last verified commit: `20812c9`; vendor `f4153e9`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
@@ -63,7 +63,7 @@ integration.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M5.
+`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M3.
 
 ## Documentation and ADR traceability
 
@@ -101,8 +101,8 @@ left-only vector. The ROS wrapper is not the owning fault path because
 
 ## Next action
 
-Review and approve M2 revision 3: align g2o with ORB-SLAM3's C++14 ABI and fix
-left/right keypoint selection in `FrameDrawer::Update()`.
+Implement M3 revision 2 and validate both memory corrections under ASan through
+the former second-frame failure boundary.
 
 ## Closure
 

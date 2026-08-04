@@ -2,11 +2,11 @@
 
 Record schema: 2
 Task: TASK-0003
-Status: ready
+Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 4
-Current milestone: M2
+Plan revision: 5
+Current milestone: M3
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -30,8 +30,8 @@ execution strategy. No milestone has execution authority yet.
 | --- | --- | --- | --- | --- | --- |
 | M1 | Reproduce and measure the pipeline | `completed` | 2 | none | Empty range confirmed; 84-point map initialized |
 | M5 | Isolate second-frame heap corruption | `completed` | 2 | M1 | ABI bad-free and viewer overflow isolated |
-| M2 | Determine root cause and approve correction | `ready-for-approval` | 3 | M5 | Two-part minimal correction proposed |
-| M3 | Implement focused fix and regression test | `proposed` | 1 | M2 | Created 2026-08-04 |
+| M2 | Determine root cause and approve correction | `completed` | 3 | M5 | Correction approved 2026-08-04 |
+| M3 | Implement focused fix and regression test | `in-progress` | 2 | M2 | Approved 2026-08-04 |
 | M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
 
 ## M1 — Reproduce and measure the pipeline
@@ -138,7 +138,7 @@ M5 rather than inserting M1.1.
 
 ## M2 — Determine root cause and approve correction
 
-State: `ready-for-approval`
+State: `completed`
 Revision: 3
 Depends on: M5
 
@@ -181,8 +181,8 @@ the first.
 
 ## M3 — Implement focused fix and regression test
 
-State: `proposed`
-Revision: 1
+State: `in-progress`
+Revision: 2
 Depends on: M2
 
 ### Deliverable
@@ -191,13 +191,17 @@ The approved minimal fix with a regression test.
 
 ### Scope
 
-Only repositories and paths confirmed during M2.
+- Require C++14 for standalone g2o in `Thirdparty/g2o/CMakeLists.txt`.
+- Correct combined left/right coordinate selection in `src/FrameDrawer.cc`.
+- Add focused regression coverage for both camera sides and outlier states.
+- Do not alter DS geometry, calibration, thresholds, ROS APIs, or threading.
 
 ### Validation
 
-- Focused regression test.
+- Focused dual-camera index regression test.
 - Existing Double Sphere CTests.
-- Relevant package build/tests.
+- ASan build of g2o, ORB-SLAM3, and the ROS stereo executable.
+- 1x replay through the former second-frame failure boundary.
 
 ### Completion condition
 
@@ -205,7 +209,8 @@ The verified defect is corrected without regressing existing DS geometry.
 
 ### Decisions and risks
 
-Use the recorded task branches in the canonical checkouts; execute sequentially.
+Use the recorded task branches in the canonical checkouts. Preserve combined
+map-point/outlier indexing and translate only the keypoint coordinate source.
 
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
@@ -246,3 +251,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M1 | Revision 2: full-image range experiment | Confirm the empty stereo range while counting each boundary | approved by user |
 | 2026-08-04 | M1, M5, M2 | Closed M1; added M5 and revised M2 dependency | Full-image matching restored 84 map points but exposed second-frame heap corruption | approved by user |
 | 2026-08-04 | M5, M2 | Closed M5 revision 2; promoted M2 revision 3 for approval | ASan proved a C++14/C++17 Eigen allocator ABI mismatch, then exposed combined-index misuse in `FrameDrawer::Update()` | M5 evidence complete; M2 execution pending user approval |
+| 2026-08-04 | M2, M3 | Closed M2; started M3 revision 2 | User approved the proposed two-part correction and asked to proceed | approved by user |
