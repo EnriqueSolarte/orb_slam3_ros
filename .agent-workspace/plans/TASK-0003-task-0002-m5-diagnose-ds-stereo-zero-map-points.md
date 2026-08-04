@@ -2,11 +2,11 @@
 
 Record schema: 2
 Task: TASK-0003
-Status: in-progress
+Status: ready
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 3
-Current milestone: M5
+Plan revision: 4
+Current milestone: M2
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -29,8 +29,8 @@ execution strategy. No milestone has execution authority yet.
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Reproduce and measure the pipeline | `completed` | 2 | none | Empty range confirmed; 84-point map initialized |
-| M5 | Isolate second-frame heap corruption | `in-progress` | 1 | M1 | Approved after M1 exposed allocator abort |
-| M2 | Determine root cause and approve correction | `proposed` | 2 | M5 | Gated on memory-safety diagnosis |
+| M5 | Isolate second-frame heap corruption | `completed` | 2 | M1 | ABI bad-free and viewer overflow isolated |
+| M2 | Determine root cause and approve correction | `ready-for-approval` | 3 | M5 | Two-part minimal correction proposed |
 | M3 | Implement focused fix and regression test | `proposed` | 1 | M2 | Created 2026-08-04 |
 | M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
 
@@ -75,36 +75,71 @@ The user approved changing only the DS overlap classification to the complete im
 
 ## M5 — Isolate second-frame heap corruption
 
-State: `in-progress`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: M1
 
 ### Deliverable
 
-An instrumentation-backed report locating the original invalid memory access that manifests as `double free or corruption (out)` after the second DS pair.
+An instrumentation-backed report locating the original invalid memory access
+that manifests as `double free or corruption (out)` after the second DS pair.
 
 ### Scope
 
-AddressSanitizer reproduction and only the narrow diagnostics needed to distinguish stereo index misuse, object lifetime, and tracking/map/viewer concurrency. No production correction belongs in M5.
+AddressSanitizer reproduction and the narrow diagnostics needed to distinguish
+stereo index misuse, object lifetime, and tracking/map/viewer concurrency. No
+production correction belongs in M5.
 
 ### Validation
 
-- Build the TASK-0003 vendor library and ROS stereo executable with AddressSanitizer.
-- Replay the supplied pair until the first sanitizer finding.
-- Compare viewer-enabled and viewer-disabled execution if the first trace leaves thread ownership ambiguous.
+- Build the TASK-0003 vendor library, g2o, and ROS stereo executable with ASan.
+- Replay the supplied data at `playback_rate:=1.0` until the first finding.
+- Rebuild g2o with the matching C++ standard and repeat to test the ABI finding.
 
 ### Completion condition
 
-Identify the first invalid operation, owning code path, affected object or index, and actionable stack trace; define the minimal correction boundary for M2.
+Identify the first invalid operation, owning code path, affected object or
+index, and actionable stack trace; define the minimal correction boundary for
+M2.
 
 ### Decisions and risks
 
-Approved by the user on 2026-08-04. Per protocol this uses the next unused ID M5 rather than inserting M1.1. Sanitizer timing can alter thread scheduling, so viewer comparison may be required.
+Approved by the user on 2026-08-04. Per protocol this uses the next unused ID
+M5 rather than inserting M1.1.
+
+### Closeout
+
+- **What:** ASan identified an Eigen allocator ABI mismatch. ORB-SLAM3's C++14
+  code allocated `g2o::VertexSE3Expmap` with Eigen's aligned allocator, while
+  compiler-default C++17 g2o destroyed the interior pointer with global sized
+  `delete`. A diagnostic C++14 g2o rebuild removed that bad-free and exposed a
+  second defect: `FrameDrawer::Update()` read right-camera features through the
+  left-only `mvCurrentKeys` vector.
+- **Why:** Restoring DS stereo matches made second-frame pose optimization and
+  tracked-feature visualization reachable. Both defects prevent safe tracking.
+- **How:** The first ASan trace tied the address 16 bytes inside an Eigen-aligned
+  allocation in `Optimizer::PoseOptimization()` to deletion in
+  `g2o::HyperGraph::clear()`. Generated flags proved C++14/C++17 disagreement.
+  With both sides at C++14, the next run instead reported a heap-buffer-overflow
+  because the combined `Nleft + Nright` loop used `mvCurrentKeys[i]` for right
+  indices.
+- **Where:** `Thirdparty/g2o/CMakeLists.txt`,
+  `Thirdparty/g2o/g2o/types/types_six_dof_expmap.h:61`, `src/Optimizer.cc:829`,
+  `Thirdparty/g2o/g2o/core/hyper_graph.cpp:154`, and
+  `src/FrameDrawer.cc:413-430`. The package wrapper is only the synchronous
+  caller; `System::TrackStereo()` clones both images before tracking.
+- **Evidence:** Fully instrumented 1x replay first reported an invalid free at
+  g2o teardown with its allocation origin in Eigen aligned allocation. After
+  configuring g2o with `CMAKE_CXX_STANDARD=14`, the same pairs produced 110/84
+  and 106/73 match/triangulation counts without that bad-free, then ASan reported
+  a read 252 bytes beyond the left-keypoint vector at `FrameDrawer.cc:425`.
+- **Known limits:** M5 made no production correction. Continued tracking,
+  release behavior, and a full 772-frame replay remain unverified.
 
 ## M2 — Determine root cause and approve correction
 
-State: `proposed`
-Revision: 2
+State: `ready-for-approval`
+Revision: 3
 Depends on: M5
 
 ### Deliverable
@@ -113,19 +148,36 @@ An evidence-backed root-cause explanation and minimal correction proposal.
 
 ### Scope
 
-Only the first verified failing boundary and directly necessary code/tests.
+1. Require C++14 in `Thirdparty/g2o/CMakeLists.txt`, matching ORB-SLAM3's
+   existing standard and Eigen allocator ABI.
+2. In `src/FrameDrawer.cc`, select combined indices below `Nleft` from
+   `mvCurrentKeys`; select right indices from
+   `mvCurrentKeysRight[i - Nleft]`. Reuse the selected keypoint for matched and
+   outlier recording.
+3. Add focused regression coverage for left and right tracked/outlier entries
+   and verify matching C++ standards at build time.
+
+Do not change ROS message ownership, DS calibration, matching thresholds,
+geometry checks, viewer threading, or the full-image overlap correction.
 
 ### Validation
 
-- Map the proposal to M1 evidence and existing DS behavior.
+- Rebuild standalone g2o and ORB-SLAM3 with matching C++14 flags under ASan.
+- Exercise `FrameDrawer::Update()` with left and right map-point/outlier indices.
+- Repeat the two-frame 1x replay with no ASan finding through the former boundary.
 
 ### Completion condition
 
-The correction scope and validation are explicit and approved.
+The two corrections, regression boundary, and runtime validation are explicit
+and approved.
 
 ### Decisions and risks
 
-Do not conflate absent viewer overlays with zero extracted keypoints.
+Pinning g2o to C++14 is smaller than upgrading the legacy ORB-SLAM3 tree to
+C++17. The keypoint fix must preserve the combined `mvpMapPoints` and
+`mvbOutlier` indexing already used by right-frame drawing. The two changes form
+one M3 safety slice because the second failure is reached only after correcting
+the first.
 
 ## M3 — Implement focused fix and regression test
 
@@ -193,3 +245,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M1 | Started | User approved TASK-0003 contract and M1; separate package and vendor branches/worktree recorded | approved |
 | 2026-08-04 | M1 | Revision 2: full-image range experiment | Confirm the empty stereo range while counting each boundary | approved by user |
 | 2026-08-04 | M1, M5, M2 | Closed M1; added M5 and revised M2 dependency | Full-image matching restored 84 map points but exposed second-frame heap corruption | approved by user |
+| 2026-08-04 | M5, M2 | Closed M5 revision 2; promoted M2 revision 3 for approval | ASan proved a C++14/C++17 Eigen allocator ABI mismatch, then exposed combined-index misuse in `FrameDrawer::Update()` | M5 evidence complete; M2 execution pending user approval |

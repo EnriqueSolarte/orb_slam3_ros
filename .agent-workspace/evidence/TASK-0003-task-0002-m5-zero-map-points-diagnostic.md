@@ -145,3 +145,54 @@ The TASK-0003 vendor branch classifies the complete DS image width as stereo-eli
 The experiment was built and run directly inside `orb-slam3-ros-dev`. The focused Double Sphere CTest selection passed 3/3. The first pair reported 1,011 left and 1,007 right eligible features, 110 ratio matches, 84 triangulated points, and `New Map created with 84 points`. The second pair reported 1,007 left and 1,008 right features, 106 ratio matches, and 73 triangulated points before aborting with `double free or corruption (out)`.
 
 This confirms the empty-range cause and proves that full-image classification restores non-zero initialization. It is not yet an acceptable production correction because the newly reachable subsequent tracking path corrupts heap memory; M5 owns that follow-up.
+
+## 2026-08-04 M5 AddressSanitizer findings
+
+A fully instrumented ORB-SLAM3, g2o, and ROS stereo executable replayed the
+dataset at `playback_rate:=1.0`. The first report was an invalid free in
+`g2o::HyperGraph::clear()` after `Optimizer::PoseOptimization()`. ASan showed
+that the pointer was 16 bytes inside a 288-byte allocation originating in
+Eigen's `handmade_aligned_malloc()` through
+`VertexSE3Expmap::operator new()`.
+
+Generated compiler flags explained the mismatch: ORB-SLAM3 uses C++14, while
+standalone g2o had no standard option and GCC 13 therefore used C++17. Eigen's
+aligned allocation macro emits custom `new/delete` under C++14 but is empty when
+C++17 over-alignment is available. Consequently, ORB-SLAM3 allocated with the
+custom allocator and g2o's deleting destructor called global sized `delete` on
+the interior aligned pointer.
+
+This is not a ROS image-lifetime defect. `StereoSlamNode::GrabStereo()` calls
+`System::TrackStereo()` synchronously, and `System::TrackStereo()` clones both
+images before tracking. The invalid operation occurs during local optimizer
+teardown.
+
+As a confirmation experiment, instrumented g2o was rebuilt with
+`CMAKE_CXX_STANDARD=14` and `CMAKE_CXX_STANDARD_REQUIRED=ON`. The same 1x replay
+created 84 map points from the first pair and produced 73 triangulations from
+the second without the g2o bad-free. ASan then exposed the next defect:
+
+```text
+AddressSanitizer: heap-buffer-overflow
+READ of size 8
+ORB_SLAM3::FrameDrawer::Update(Tracking*)  FrameDrawer.cc:425
+```
+
+`FrameDrawer::Update()` loops over combined left-plus-right map-point and outlier
+arrays, but obtains display coordinates from `mvCurrentKeys[i]` for every index.
+That vector contains only left-camera keypoints, so a relevant right-camera
+index reads beyond it. The right coordinate must come from
+`mvCurrentKeysRight[i - Nleft]`.
+
+## Proposed correction boundary
+
+1. Require C++14 for standalone g2o so its Eigen-visible ABI matches ORB-SLAM3.
+2. Select left or right keypoints explicitly in `FrameDrawer::Update()` while
+   preserving the combined indexing of `mvpMapPoints` and `mvbOutlier`.
+3. Cover both camera sides and both matched/outlier branches with a focused
+   regression, rebuild with ASan, and repeat the 1x replay through the former
+   second-frame failure.
+
+The proposal does not alter calibration, DS geometry, thresholds, ROS message
+ownership, viewer concurrency, or the full-image overlap correction. Full
+772-frame validation remains a later milestone.

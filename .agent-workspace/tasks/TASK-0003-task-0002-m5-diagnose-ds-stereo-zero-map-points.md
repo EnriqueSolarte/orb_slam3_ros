@@ -1,12 +1,12 @@
 # TASK-0003 — Diagnose TASK-0002 M5 Double Sphere stereo zero-map-point failure
 
 Record schema: 2
-Status: in-progress
+Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M5
+Current milestone: M2
 Last verified commit: `20812c9`; vendor `f4153e9`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
@@ -73,16 +73,36 @@ integration.
 
 ## Current verified state
 
-M1 confirmed the first failing boundary: DS overlap `[0, -1]` classified all features as mono-only and supplied empty descriptor ranges to stereo matching. Full-image classification produced 110 ratio matches, 84 triangulated points, and initialized a map with 84 points. The second pair then exposed `double free or corruption (out)`, now owned by M5.
+M1 confirmed the first failing boundary: DS overlap `[0, -1]` classified all
+features as mono-only and supplied empty descriptor ranges to stereo matching.
+Full-image classification produced 110 ratio matches, 84 triangulated points,
+and initialized a map with 84 points.
+
+M5 identified two memory defects. ORB-SLAM3 was compiled as C++14 while
+standalone g2o used compiler-default C++17; Eigen therefore allocated
+`VertexSE3Expmap` with its C++14 aligned allocator, but g2o destroyed the
+interior pointer with global `delete`. Rebuilding g2o as C++14 removed that
+bad-free and exposed a `FrameDrawer::Update()` out-of-bounds read: its combined
+left-plus-right loop indexed right-camera entries through `mvCurrentKeys`, the
+left-only vector. The ROS wrapper is not the owning fault path because
+`System::TrackStereo()` clones both images before synchronous tracking.
 
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
 - Direct in-container replay confirmed non-zero map initialization and reproduced the second-pair allocator abort.
 
+- A fully instrumented ORB-SLAM3/g2o replay at `playback_rate:=1.0` located the
+  bad-free at `g2o::HyperGraph::clear()` and its aligned allocation at
+  `Optimizer::PoseOptimization()`.
+- Rebuilding instrumented g2o with `CMAKE_CXX_STANDARD=14` removed the
+  allocator mismatch; the same replay then reported the first downstream
+  failure as a heap-buffer-overflow at `FrameDrawer.cc:425`.
+
 ## Next action
 
-Execute M5 with AddressSanitizer and identify the first invalid memory access.
+Review and approve M2 revision 3: align g2o with ORB-SLAM3's C++14 ABI and fix
+left/right keypoint selection in `FrameDrawer::Update()`.
 
 ## Closure
 
