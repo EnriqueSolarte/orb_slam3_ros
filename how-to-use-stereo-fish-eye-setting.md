@@ -115,6 +115,14 @@ python3 tools/kalibr_to_orbslam_ds.py \
   --right-camera cam1
 ```
 
+The repository also contains the validated version of
+`config/stereo/stereo_test_cam0_cam1.yaml`. Its camera parameters and transform
+come from the command above, while its ORB extractor settings were tuned on the
+recording to 2,000 features, a 1.5 scale factor, and 6 pyramid levels. Running
+the converter again replaces those three values with converter defaults, so
+retain or reapply the validated tuning unless the dataset or evaluation goal
+changes.
+
 The container created by the current `docker/docker_run.sh` mounts the
 workspace and therefore the DS package, but it does **not** mount
 `/media/v1-data`. Thus, run DS stereo inside the container and run

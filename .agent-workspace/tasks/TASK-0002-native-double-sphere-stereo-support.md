@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
-Current milestone: M5
-Last verified commit: `e53cd1d`; vendor `5ebad2f`
+Current milestone: M6
+Last verified commit: `ec804fa`; vendor `5ebad2f`; validated settings pending closeout commit
 Definition approval: approved 2026-07-30
 
 M5 runtime evidence must be produced inside the active `orb-slam3-ros-dev`
@@ -154,7 +154,7 @@ Out of scope:
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M5` (completed).
+`.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`; current milestone `M6` (completed).
 The plan is authoritative for milestone state, deliverables, validation,
 dependencies, revisions, and change history.
 
@@ -279,6 +279,12 @@ dependencies, revisions, and change history.
   memory failure and created four non-empty maps. It also logged 128 local-map
   tracking failures, so M5 records successful native DS stereo point creation
   and memory safety but unstable tracking quality.
+- On 2026-08-04, the user validated improved live behavior after tuning the
+  checked-in `stereo_test_cam0_cam1.yaml` from 1,000 to 2,000 ORB features,
+  from a 1.2 to 1.5 scale factor, and from 8 to 6 pyramid levels. Calibration,
+  DS geometry, thresholds, and camera transforms were unchanged. The exact
+  settings file passed the native Double Sphere settings loader; this is
+  user-confirmed tracking evidence rather than a quantified trajectory result.
 
 ## Validation
 
@@ -291,7 +297,9 @@ warnings. The validator retains its compatible schema-1 TASK-0001 archive
 warning. TASK-0003 post-integration validation passed 6/6 vendor CTests, the
 ROS build, workspace validation, and a complete 772-pair replay. The replay
 created non-empty maps without memory failure but logged 128 local-map tracking
-failures; this is the honest M5 evaluation result.
+failures; this is the honest M5 evaluation result. The final tuned settings
+also passed the native settings loader and the three package converter tests;
+the user confirmed that live tracking works better and accepted the result.
 
 ## Next action
 

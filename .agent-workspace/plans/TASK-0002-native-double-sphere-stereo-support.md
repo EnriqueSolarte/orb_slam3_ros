@@ -5,8 +5,8 @@ Task: TASK-0002
 Status: ready-to-merge
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only; TASK-0003 integrated
-Plan revision: 9
-Current milestone: M5
+Plan revision: 10
+Current milestone: M6
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
 
@@ -32,6 +32,7 @@ The task is the durable goal and integration contract. This plan is the permanen
 | M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
 | M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit `18b62ac`; package CTest and build passed. |
 | M5 | Raw dataset evaluation | `completed` | 7 | M3, M4, TASK-0003 | Integrated 772-pair replay documented non-empty maps and unstable tracking. |
+| M6 | Preserve user-validated stereo-test tuning | `completed` | 1 | M5 | Exact working YAML checked, documented, and accepted by the user. |
 
 ## M1 — Configuration contract and Kalibr converter
 
@@ -393,6 +394,46 @@ sequence are in `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-m
   completion condition requires an honest evaluation result, not a successful
   trajectory, so the milestone is complete with that limitation recorded.
 
+## M6 — Preserve user-validated stereo-test tuning
+
+State: `completed`
+Revision: 1
+Depends on: M5
+
+### Deliverable
+
+Preserve the exact `cam0`/`cam1` DS settings that the user confirmed improve
+live tracking, without altering the calibrated camera model or transform.
+
+### Scope
+
+The checked-in stereo-test YAML, its runbook provenance, and validation record.
+No DS geometry, matcher, tracking, or calibration changes.
+
+### Validation
+
+- Compare the file against deterministic converter output.
+- Load the exact file through the native Double Sphere settings test.
+- Retain the user live confirmation as acceptance evidence.
+
+### Completion condition
+
+The validated tuning is versioned, reproducible, loadable, and distinguished
+from calibration data and converter defaults.
+
+### Closeout
+
+- **What:** Preserved 2,000 ORB features, a 1.5 pyramid scale factor, and 6
+  pyramid levels for `stereo_test_cam0_cam1.yaml`.
+- **Why:** The user reported that these settings track better and confirmed
+  the current implementation works.
+- **Evidence:** Comparison against fresh converter output proved those are the
+  only semantic differences. The exact YAML passed
+  `settings_double_sphere_test`; all three converter unit tests passed.
+- **Known limits:** The improvement is user-confirmed but no trajectory accuracy
+  metric was supplied. Regenerating the YAML restores converter defaults unless
+  the tuning is reapplied.
+
 ## Plan change log
 
 - Revision 4 (2026-07-31): completed M3 after exact-commit vendor CTest,
@@ -425,3 +466,4 @@ sequence are in `.agent-workspace/archive/evidence/TASK-0003-task-0002-m5-zero-m
 | 2026-08-04 | M5 | Revision 5: zero-map-point failure and diagnostic sequence | Replay reached initialization but created no usable map points | user-reported evidence; diagnosis not yet approved for implementation |
 | 2026-08-04 | M5 | Revision 6: blocked by TASK-0003 | Independently diagnosable failure extracted under the issue-task protocol | user approved task extraction; TASK-0003 execution pending |
 | 2026-08-04 | M5 | Revision 7: completed after TASK-0003 integration | Integrated replay produced non-empty maps without memory failure and honestly recorded unstable tracking | verified |
+| 2026-08-04 | M6 | Added and completed user-validated settings preservation | User confirmed improved behavior with an exact ORB extractor tuning and accepted task closure | approved and user-validated |
