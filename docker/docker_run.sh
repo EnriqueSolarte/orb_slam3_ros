@@ -44,7 +44,7 @@ docker_args=(
   --volume "${workspace_root}:${container_workspace}:rw"
   --volume "/home/kike/data/zed-multicam-data/:/data:rw"
   --volume="${DOCKER_UTILS}:/docker_utils:rw"
-  --volume="${AGENT_SKILLS}:/agent-skills:rw"       
+  --volume="${AGENT_SKILLS}:/agent-skills:rw"
   --workdir "${container_workspace}"
 )
 
