@@ -1,14 +1,14 @@
 # TASK-0003 — Diagnose TASK-0002 M5 Double Sphere stereo zero-map-point failure
 
 Record schema: 2
-Status: proposed
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
-Parallel approval: not-approved
+Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
 Current milestone: M1
-Last verified commit: not-yet-verified
-Definition approval: pending
+Last verified commit: `8e16548`
+Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
 
@@ -57,8 +57,8 @@ integration.
 
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
-| `.` | TASK-0002 integration result, then `dev` | not-created | not-created | proposed; resolve baseline before readiness |
-| `third_party/ORB-SLAM3` | TASK-0002 integration result, then pinned submodule | not-created | not-created | include only if diagnosis locates the defect in vendor code |
+| `.` | TASK-0002 integration result, then `dev` | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | `/workspace/orbslam3_ros_ws/.worktrees/TASK-0003-orb_slam3_ros` | `8e16548` |
+| `third_party/ORB-SLAM3` | TASK-0002 integration result, then pinned submodule | `task/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points` | child package worktree submodule | `d6d9b18` |
 
 ## Plan
 
@@ -85,8 +85,7 @@ stage is unknown.
 
 ## Next action
 
-Discuss and approve the TASK-0003 execution contract and M1 diagnostic plan
-before creating any child branches or worktrees.
+Execute M1 at 1x replay and record transport plus per-stage image-to-map-point counts.
 
 ## Closure
 

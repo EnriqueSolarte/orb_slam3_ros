@@ -2,7 +2,7 @@
 
 Record schema: 2
 Task: TASK-0003
-Status: proposed
+Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
 Plan revision: 1
@@ -28,14 +28,14 @@ execution strategy. No milestone has execution authority yet.
 
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Reproduce and measure the pipeline | `proposed` | 1 | none | Created 2026-08-04 |
+| M1 | Reproduce and measure the pipeline | `in-progress` | 1 | none | Created 2026-08-04 |
 | M2 | Determine root cause and approve correction | `proposed` | 1 | M1 | Created 2026-08-04 |
 | M3 | Implement focused fix and regression test | `proposed` | 1 | M2 | Created 2026-08-04 |
 | M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
 
 ## M1 — Reproduce and measure the pipeline
 
-State: `proposed`
+State: `in-progress`
 Revision: 1
 Depends on: none
 
@@ -152,3 +152,4 @@ the permanent task and plan remain.
 | Date | Milestone | Change | Reason | Approval |
 | --- | --- | --- | --- | --- |
 | 2026-08-04 | Plan, M1-M4 | Proposed | TASK-0002 M5 produced zero map points | approved for tracking; execution pending |
+| 2026-08-04 | M1 | Started | User approved TASK-0003 contract and M1; separate package and vendor branches/worktree recorded | approved |
