@@ -282,3 +282,15 @@ outside the vector. The adjacent right-octave selection also uses
 `mvKeysRight[i]` instead of `mvKeysRight[i - NLeft]`. M9 will evaluate close
 depth only through the left observation and correct the right offset without
 changing culling thresholds.
+
+## 2026-08-04 M9 result
+
+Vendor commit `5ebad2f` filters close-depth observations through the left slot
+only and subtracts `NLeft` before right-keypoint octave access. The extended
+focused regression verifies close, invalid, duplicated-right, and out-of-range
+depth behavior. All six ASan CTests passed.
+
+The boundary replay continued through repeated local bundle adjustments,
+keyframe-culling cycles, relocalizations, and active-map resets without
+producing an M9 ASan log. M4 is therefore unblocked for a fresh complete
+772-frame replay.

@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M9
-Last verified commit: `e119f42`; vendor `f5cf12e`
+Current milestone: M4
+Last verified commit: `5cb84c9`; vendor `5ebad2f`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -111,6 +111,11 @@ left-only `mvDepth` with a duplicated right-camera observation. The adjacent
 right-keypoint octave lookup also omits the `NLeft` offset. M9 owns both
 representation corrections within that one culling path.
 
+M9 corrected both keyframe-culling accesses. Its boundary replay continued
+through multiple maps, local bundle adjustments, relocalizations, and culling
+cycles without an ASan report. M4 now owns the complete dataset replay and
+parent-task handoff.
+
 ## Validation
 
 - Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
@@ -131,11 +136,13 @@ representation corrections within that one culling path.
   where ASan reported stack-use-after-scope at `OptimizableTypes.cpp:152`.
 - M8 retained the 6/6 ASan CTest result and passed bundle adjustment; ASan then
   reported the next overflow at `LocalMapping.cc:968` in keyframe culling.
+- M9 retained the 6/6 ASan CTest result and ran repeated mapping/culling cycles
+  beyond the former overflow with no ASan log produced.
 
 ## Next action
 
-Execute M9: make keyframe culling translate or skip combined right-camera
-indices before depth and octave access.
+Execute M4: run the complete 772-frame replay, record tracking/map behavior,
+and decide whether TASK-0002 M5 can resume.
 
 ## Closure
 

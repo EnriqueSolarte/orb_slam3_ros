@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 9
-Current milestone: M9
+Plan revision: 10
+Current milestone: M4
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -35,8 +35,8 @@ execution strategy. No milestone has execution authority yet.
 | M6 | Correct relocalization stereo indexing | `completed` | 1 | M3 | Vendor commit `28ecb3e` |
 | M7 | Correct local-mapping rectified-depth indexing | `completed` | 1 | M6 | Vendor commit `161b12a` |
 | M8 | Materialize optimizer projection Jacobian | `completed` | 1 | M7 | Vendor commit `f5cf12e` |
-| M9 | Correct keyframe-culling stereo indexing | `in-progress` | 1 | M8 | Later ASan overflow at `LocalMapping.cc:968` |
-| M4 | Validate live replay and hand back to TASK-0002 M5 | `pending` | 5 | M9 | Full replay gated on M9 |
+| M9 | Correct keyframe-culling stereo indexing | `completed` | 1 | M8 | Vendor commit `5ebad2f` |
+| M4 | Validate live replay and hand back to TASK-0002 M5 | `in-progress` | 5 | M9 | Full 772-frame replay underway |
 
 ## M1 — Reproduce and measure the pipeline
 
@@ -384,7 +384,7 @@ semicolon. Explicit matrix materialization is the minimal lifetime correction.
 
 ## M9 — Correct keyframe-culling stereo indexing
 
-State: `in-progress`
+State: `completed`
 Revision: 1
 Depends on: M8
 
@@ -416,9 +416,24 @@ Dual-camera stereo map points are recorded in both left and right feature
 slots. Culling should evaluate their close depth once through the left slot,
 not reinterpret the duplicated right slot as a depth-vector index.
 
+### Closeout
+
+- **What:** Keyframe culling now evaluates dual-camera depth through left
+  observations only and translates right keypoint indices by `NLeft`.
+- **Why:** The combined map-point vector duplicates stereo observations, while
+  `mvDepth` is left-only and `mvKeysRight` is zero-based on the right camera.
+- **How:** A bounds-checked close-depth helper skips combined right slots, and
+  right octave lookup subtracts the left count.
+- **Where:** Vendor commit `5ebad2f`; `include/StereoFeatureAccess.h`,
+  `src/LocalMapping.cc`, and `test/stereo_feature_access_test.cpp`.
+- **Evidence:** ASan CTest passed 6/6. The boundary replay processed multiple
+  maps, relocalizations, bundle adjustments, and culling cycles with no ASan
+  report through the former `LocalMapping.cc:968` failure.
+- **Known limits:** The complete 772-frame M4 replay remains to be run.
+
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
-State: `pending`
+State: `in-progress`
 Revision: 5
 Depends on: M9
 
@@ -460,3 +475,4 @@ the permanent task and plan remain.
 | 2026-08-04 | M6, M7, M4 | Closed M6; added and started M7; revised M4 dependency | M6 passed relocalization, then ASan exposed left-only `mvuRight` access in dual-camera local mapping | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M7, M8, M4 | Closed M7; added and started M8; revised M4 dependency | M7 passed its local-mapping overflow, then ASan exposed a dangling Eigen lazy expression in bundle adjustment | approved by user's execute-all-milestones instruction |
 | 2026-08-04 | M8, M9, M4 | Closed M8; added and started M9; revised M4 dependency | M8 passed bundle adjustment, then ASan exposed combined-index depth access in keyframe culling | approved by user's execute-all-milestones instruction |
+| 2026-08-04 | M9, M4 | Closed M9; started M4 revision 5 | M9 passed repeated culling and mapping cycles with no ASan report; full replay is now unblocked | approved by user's execute-all-milestones instruction |
