@@ -140,9 +140,8 @@ the correction is approved.
 
 ## 2026-08-04 approved diagnostic experiment
 
-The TASK-0003 vendor worktree now classifies the complete DS image width as
-stereo-eligible and prints extracted, mono-prefix, eligible-descriptor,
-KNN-query, ratio-match, and triangulation counts. No threshold or calibration
-changed. Validation is pending: this Codex environment has no `docker`
-executable, so the required `orb-slam3-ros-dev` build and replay could not be
-started here.
+The TASK-0003 vendor branch classifies the complete DS image width as stereo-eligible and prints extracted, mono-prefix, eligible-descriptor, KNN-query, ratio-match, and triangulation counts. No threshold or calibration changed.
+
+The experiment was built and run directly inside `orb-slam3-ros-dev`. The focused Double Sphere CTest selection passed 3/3. The first pair reported 1,011 left and 1,007 right eligible features, 110 ratio matches, 84 triangulated points, and `New Map created with 84 points`. The second pair reported 1,007 left and 1,008 right features, 106 ratio matches, and 73 triangulated points before aborting with `double free or corruption (out)`.
+
+This confirms the empty-range cause and proves that full-image classification restores non-zero initialization. It is not yet an acceptable production correction because the newly reachable subsequent tracking path corrupts heap memory; M5 owns that follow-up.

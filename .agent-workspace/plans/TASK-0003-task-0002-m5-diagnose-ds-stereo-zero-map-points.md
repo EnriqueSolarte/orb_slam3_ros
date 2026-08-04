@@ -5,8 +5,8 @@ Task: TASK-0003
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; TASK-0002 is blocked on this task
-Plan revision: 2
-Current milestone: M1
+Plan revision: 3
+Current milestone: M5
 
 The task is the durable diagnostic/fix contract. This plan is the evolving
 execution strategy. No milestone has execution authority yet.
@@ -28,14 +28,15 @@ execution strategy. No milestone has execution authority yet.
 
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Reproduce and measure the pipeline | `in-progress` | 2 | none | Full-image DS diagnostic experiment approved 2026-08-04 |
-| M2 | Determine root cause and approve correction | `proposed` | 1 | M1 | Created 2026-08-04 |
+| M1 | Reproduce and measure the pipeline | `completed` | 2 | none | Empty range confirmed; 84-point map initialized |
+| M5 | Isolate second-frame heap corruption | `in-progress` | 1 | M1 | Approved after M1 exposed allocator abort |
+| M2 | Determine root cause and approve correction | `proposed` | 2 | M5 | Gated on memory-safety diagnosis |
 | M3 | Implement focused fix and regression test | `proposed` | 1 | M2 | Created 2026-08-04 |
 | M4 | Validate live replay and hand back to TASK-0002 M5 | `proposed` | 1 | M3 | Created 2026-08-04 |
 
 ## M1 — Reproduce and measure the pipeline
 
-State: `in-progress`
+State: `completed`
 Revision: 2
 Depends on: none
 
@@ -61,14 +62,50 @@ and map-point counts and confirms or rejects the empty-range diagnosis.
 
 ### Decisions and risks
 
-The user approved changing only the DS overlap classification to the complete
-image as a diagnostic experiment. Do not change thresholds or calibration.
+The user approved changing only the DS overlap classification to the complete image as a diagnostic experiment. Do not change thresholds or calibration.
+
+### Closeout
+
+- **What:** Classified the full DS image as stereo-eligible and reported extraction, matching, triangulation, and map-point counts.
+- **Why:** `[0, -1]` put every feature in the mono-only prefix and left stereo descriptor ranges empty.
+- **How:** `[0, image_width - 1]` makes both mono-prefix counts zero while preserving existing extraction, matching, DS geometry, calibration, and thresholds.
+- **Where:** `third_party/ORB-SLAM3/src/Frame.cc` in vendor commit `f4153e9`; coordinating package commit `171b16b`.
+- **Evidence:** DS CTest passed 3/3. Live 10x replay reported 1,011/1,007 eligible features, 110 ratio matches, 84 triangulations, and `New Map created with 84 points`.
+- **Known limits:** The requested final 1x replay remains pending. The second pair produced 73 triangulations and then aborted with heap corruption; safe continued tracking is not established.
+
+## M5 — Isolate second-frame heap corruption
+
+State: `in-progress`
+Revision: 1
+Depends on: M1
+
+### Deliverable
+
+An instrumentation-backed report locating the original invalid memory access that manifests as `double free or corruption (out)` after the second DS pair.
+
+### Scope
+
+AddressSanitizer reproduction and only the narrow diagnostics needed to distinguish stereo index misuse, object lifetime, and tracking/map/viewer concurrency. No production correction belongs in M5.
+
+### Validation
+
+- Build the TASK-0003 vendor library and ROS stereo executable with AddressSanitizer.
+- Replay the supplied pair until the first sanitizer finding.
+- Compare viewer-enabled and viewer-disabled execution if the first trace leaves thread ownership ambiguous.
+
+### Completion condition
+
+Identify the first invalid operation, owning code path, affected object or index, and actionable stack trace; define the minimal correction boundary for M2.
+
+### Decisions and risks
+
+Approved by the user on 2026-08-04. Per protocol this uses the next unused ID M5 rather than inserting M1.1. Sanitizer timing can alter thread scheduling, so viewer comparison may be required.
 
 ## M2 — Determine root cause and approve correction
 
 State: `proposed`
-Revision: 1
-Depends on: M1
+Revision: 2
+Depends on: M5
 
 ### Deliverable
 
@@ -116,7 +153,7 @@ The verified defect is corrected without regressing existing DS geometry.
 
 ### Decisions and risks
 
-Separate branches/worktrees are mandatory before execution.
+Use the recorded task branches in the canonical checkouts; execute sequentially.
 
 ## M4 — Validate live replay and hand back to TASK-0002 M5
 
@@ -155,3 +192,4 @@ the permanent task and plan remain.
 | 2026-08-04 | Plan, M1-M4 | Proposed | TASK-0002 M5 produced zero map points | approved for tracking; execution pending |
 | 2026-08-04 | M1 | Started | User approved TASK-0003 contract and M1; separate package and vendor branches/worktree recorded | approved |
 | 2026-08-04 | M1 | Revision 2: full-image range experiment | Confirm the empty stereo range while counting each boundary | approved by user |
+| 2026-08-04 | M1, M5, M2 | Closed M1; added M5 and revised M2 dependency | Full-image matching restored 84 map points but exposed second-frame heap corruption | approved by user |

@@ -6,8 +6,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`
-Current milestone: M1
-Last verified commit: `8e16548`
+Current milestone: M5
+Last verified commit: `20812c9`; vendor `f4153e9`
 Definition approval: approved 2026-08-04
 Parent task: TASK-0002
 Parent milestone: M5
@@ -63,7 +63,7 @@ integration.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M1.
+`.agent-workspace/plans/TASK-0003-task-0002-m5-diagnose-ds-stereo-zero-map-points.md`; current milestone M5.
 
 ## Documentation and ADR traceability
 
@@ -73,20 +73,16 @@ integration.
 
 ## Current verified state
 
-TASK-0002 M5 replay reached stereo initialization but produced
-`New Map created with 0 points`. Fewer than 15 reference-keyframe matches,
-tracking failure, and active-map reset followed. The first failing pipeline
-stage is unknown.
+M1 confirmed the first failing boundary: DS overlap `[0, -1]` classified all features as mono-only and supplied empty descriptor ranges to stereo matching. Full-image classification produced 110 ratio matches, 84 triangulated points, and initialized a map with 84 points. The second pair then exposed `double free or corruption (out)`, now owned by M5.
 
 ## Validation
 
-- Current evidence is user-reported runtime output captured in the linked
-  evidence record.
-- No TASK-0003 diagnostic or fix validation has run.
+- Focused Double Sphere CTest passed 3/3 on vendor commit `f4153e9`.
+- Direct in-container replay confirmed non-zero map initialization and reproduced the second-pair allocator abort.
 
 ## Next action
 
-Execute M1 at 1x replay and record transport plus per-stage image-to-map-point counts.
+Execute M5 with AddressSanitizer and identify the first invalid memory access.
 
 ## Closure
 
