@@ -30,7 +30,7 @@ xhost +SI:localuser:"$(id -un)" >/dev/null
 
 docker_args=(
   run
-  --rm
+  --rm -itd
   --name "${container_name}"
   --gpus all
   --network host
@@ -39,9 +39,12 @@ docker_args=(
   --env "ORBSLAM3_CONTAINER=1"
   --env "NVIDIA_VISIBLE_DEVICES=all"
   --env "NVIDIA_DRIVER_CAPABILITIES=graphics,utility"
-  --env "QT_XCB_GL_INTEGRATION=xcb_egl"
+  --env "QT_XCB_GL_INTEGRATION=xcb_eg˚"
   --volume "/tmp/.X11-unix:/tmp/.X11-unix:rw"
   --volume "${workspace_root}:${container_workspace}:rw"
+  --volume "/home/kike/data/zed-multicam-data/:/data:rw"
+  --volume="${DOCKER_UTILS}:/docker_utils:rw"
+  --volume="${AGENT_SKILLS}:/agent-skills:rw"
   --workdir "${container_workspace}"
 )
 

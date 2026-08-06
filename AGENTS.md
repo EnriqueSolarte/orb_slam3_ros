@@ -14,8 +14,9 @@
 ## Development
 
 - Use a permanent `TASK-XXXX` record and the recorded task branch for implementation work.
+- Until explicitly revised by the user, use the canonical checkout for one active task at a time. Switch task branches sequentially; do not create additional worktrees.
 - Preserve explicit developer CMake overrides while keeping repository-local dependency defaults.
-- For parallel work, record owners, separate worktrees, overlap/conflict assessment, and explicit user approval before editing.
+- Parallel task execution is disabled while the canonical-checkout-only rule is active.
 - Record documentation and ADR changes with task ID, reason, and supporting evidence.
 
 ## Completion requirements

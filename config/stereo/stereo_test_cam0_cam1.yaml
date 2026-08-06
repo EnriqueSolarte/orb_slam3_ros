@@ -1,0 +1,48 @@
+%YAML:1.0
+
+# Generated from Kalibr cameras cam0 (left) and cam1 (right).
+File.version: "1.0"
+Camera.type: "DoubleSphere"
+
+Camera1.xi: 0.0082611516722334057
+Camera1.alpha: 0.52863773111724111
+Camera1.fx: 461.01795661593587
+Camera1.fy: 460.96629335567445
+Camera1.cx: 963.22564210786516
+Camera1.cy: 622.33690038917621
+Camera2.xi: 0.0034852620135885672
+Camera2.alpha: 0.53705569710693357
+Camera2.fx: 456.51939830428665
+Camera2.fy: 456.55972430135375
+Camera2.cx: 949.33850601168751
+Camera2.cy: 613.48354849680459
+
+Stereo.T_c1_c2: !!opencv-matrix
+  rows: 4
+  cols: 4
+  dt: f
+  data: [ 0.90204026944699067, 0.015665599171940967, 0.4313675246220614, 0.084338761914309363, -0.0015561790368496982, 0.99945274913992899, -0.033042102587812615, -2.6631690406992518e-05, -0.43164908270814839, 0.029134022022411287, 0.9015710056107572, 0.00027620251321442839, 0, 0, 0, 1 ]
+
+Camera.width: 1920
+Camera.height: 1200
+Camera.fps: 20
+Camera.RGB: 1
+Stereo.ThDepth: 40.0
+
+# TASK-0002 dataset-validated ORB tuning for /data/stereo-test/_0.
+ORBextractor.nFeatures: 2000
+ORBextractor.scaleFactor: 1.5
+ORBextractor.nLevels: 6
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 1.0
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.05
+Viewer.CameraLineWidth: 2.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -10.0
+Viewer.ViewpointZ: -0.1
+Viewer.ViewpointF: 2000.0

@@ -1,0 +1,47 @@
+%YAML:1.0
+
+# Generated from Kalibr cameras cam0 (left) and cam2 (right).
+File.version: "1.0"
+Camera.type: "DoubleSphere"
+
+Camera1.xi: 0.0082611516722334057
+Camera1.alpha: 0.52863773111724111
+Camera1.fx: 461.01795661593587
+Camera1.fy: 460.96629335567445
+Camera1.cx: 963.22564210786516
+Camera1.cy: 622.33690038917621
+Camera2.xi: 0.00075799713967749673
+Camera2.alpha: 0.54397431507866245
+Camera2.fx: 457.68346521001217
+Camera2.fy: 457.08680084038514
+Camera2.cx: 988.17643506050149
+Camera2.cy: 624.4764745467927
+
+Stereo.T_c1_c2: !!opencv-matrix
+  rows: 4
+  cols: 4
+  dt: f
+  data: [ 0.81253195802704736, -0.012609266890319, -0.58278025324576477, -0.088044906654881766, 0.011296886938442205, 0.99991887531315171, -0.0058841429246958296, 0.0017079082840875434, 0.58280717010878402, -0.0018025484589600472, 0.81260848708884437, -0.0048253425862849544, 0, 0, 0, 1 ]
+
+Camera.width: 1920
+Camera.height: 1200
+Camera.fps: 20
+Camera.RGB: 1
+Stereo.ThDepth: 40.0
+
+ORBextractor.nFeatures: 1000
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 1.0
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.05
+Viewer.CameraLineWidth: 2.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -10.0
+Viewer.ViewpointZ: -0.1
+Viewer.ViewpointF: 2000.0
