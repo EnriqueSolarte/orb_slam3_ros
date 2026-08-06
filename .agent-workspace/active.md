@@ -1,8 +1,8 @@
 # Active task index
 
 Protocol version: 2
-Status: active
-Updated: 2026-08-04
+Status: idle
+Updated: 2026-08-06
 Project scope: canonical `orb_slam3_ros` repository
 
 ## Repository topology
@@ -17,4 +17,4 @@ Project scope: canonical `orb_slam3_ros` repository
 
 | Task | Status | Owner | Repositories | Parallel-safe |
 | --- | --- | --- | --- | --- |
-| TASK-0002 | ready-to-merge | Codex | `.`; `third_party/ORB-SLAM3` | no |
+No open tasks.

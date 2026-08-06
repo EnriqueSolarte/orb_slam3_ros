@@ -1,13 +1,13 @@
 # TASK-0002 — Native Kalibr Double Sphere stereo support
 
 Record schema: 2
-Status: ready-to-merge
+Status: archived
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
 Current milestone: M6
-Last verified commit: `ec804fa`; vendor `5ebad2f`; validated settings pending closeout commit
+Last verified commit: `4cf7ae8` merge into `dev`; vendor `5ebad2f`; post-merge DS CTests and converter tests passed
 Definition approval: approved 2026-07-30
 
 M5 runtime evidence must be produced inside the active `orb-slam3-ros-dev`
@@ -171,19 +171,10 @@ dependencies, revisions, and change history.
   CameraInfo validation contract, raw-image requirement, exact commands, and
   failure interpretation without changing calibration at runtime.
 
-- Changed path: `.agent-workspace/PLANS.md`
-  Reason and supporting evidence: user-approved cleanup on 2026-07-30 keeps
-  this file as the active-plan index required by the workspace contract. The
-  completed TASK-0001 history remains unchanged in `archive/`; no evidence was
-  deleted or moved.
 - Changed path: `.agent-workspace/plans/TASK-0002-native-double-sphere-stereo-support.md`
   Reason and supporting evidence: user-approved plan-state labels distinguish
   pending work, a submitted approval request, active work, verified completion,
   revisions, and superseded work without duplicating the task contract.
-- Changed path: `.agent-workspace/tasks/TASK-0002-native-double-sphere-stereo-support.md`
-  Reason and supporting evidence: user-approved separation makes this record
-  the authority, architecture, and evidence ledger rather than a duplicate
-  execution plan.
 - Changed path: `.agent-workspace/active.md`
   Reason and supporting evidence: v2 migration on 2026-07-31 adds the protocol
   declaration and rebuilds this derived index from the authoritative task.
@@ -303,14 +294,13 @@ the user confirmed that live tracking works better and accepted the result.
 
 ## Next action
 
-Review the TASK-0002 package and vendor commit ranges and obtain explicit
-approval before merging either task branch into its recorded mainline.
+No further action: archived after verified integration into `dev`; a separate, explicitly approved release promotion may later merge `dev` into `main`.
 
 ## Closure
 
 | Repository | Source branch | Target branch | Integration commit | Post-merge validation |
 | --- | --- | --- | --- | --- |
-| `.` | not merged | `dev` | not merged | not run |
-| `third_party/ORB-SLAM3` | not merged | pinned submodule | not merged | not run |
+| `.` | `task/TASK-0002-native-double-sphere-stereo-support` | `dev` | `4cf7ae8` | Three native DS CTests and three converter unit tests passed post-merge. |
+| `third_party/ORB-SLAM3` | `task/TASK-0002-native-double-sphere-stereo-support` | `master` | `5ebad2f` (already integrated) | Three native DS CTests passed at the pinned commit. |
 
-- Deviations from plan: none.
+- Deviations from plan: Docker is unavailable in this checkout, so the historical container replay evidence was retained and focused post-merge CTests and unit tests were run locally.
