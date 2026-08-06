@@ -2,7 +2,7 @@
 
 Record schema: 2
 Task: TASK-0003
-Status: archived
+Status: completed
 Owner: Codex
 Dependencies: TASK-0002 M5 reproduction evidence; child integration completed
 Plan revision: 11

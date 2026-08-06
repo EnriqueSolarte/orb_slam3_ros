@@ -2,10 +2,10 @@
 
 Record schema: 2
 Task: TASK-0002
-Status: ready-to-merge
+Status: completed
 Owner: Codex
 Dependencies: writable ORB-SLAM3 submodule before M2; `camera_dataset_replay` is input-only; TASK-0003 integrated
-Plan revision: 10
+Plan revision: 11
 Current milestone: M6
 
 The task is the durable goal and integration contract. This plan is the permanent evolving execution strategy.
@@ -31,7 +31,7 @@ The task is the durable goal and integration contract. This plan is the permanen
 | M2 | Double Sphere mathematical model | `completed` | 2 | M1 | Vendor commit `42cc916` and post-commit CTest passed. |
 | M3 | Native ORB-SLAM3 stereo integration | `completed` | 2 | M2 | Vendor commit `d6d9b18` and post-commit CTest/ROS build passed. |
 | M4 | ROS metadata and topic integration | `completed` | 3 | M3 | Root commit `18b62ac`; package CTest and build passed. |
-| M5 | Raw dataset evaluation | `completed` | 7 | M3, M4, TASK-0003 | Integrated 772-pair replay documented non-empty maps and unstable tracking. |
+| M5 | Raw dataset evaluation | `completed` | 7 | M3, M4 | Integrated 772-pair replay documented non-empty maps and unstable tracking. |
 | M6 | Preserve user-validated stereo-test tuning | `completed` | 1 | M5 | Exact working YAML checked, documented, and accepted by the user. |
 
 ## M1 — Configuration contract and Kalibr converter
@@ -321,7 +321,7 @@ the unrelated `docker/docker_run.sh`.
 
 State: `completed`
 Revision: 7
-Depends on: M3, M4, TASK-0003
+Depends on: M3, M4
 
 ### Deliverable
 
@@ -434,6 +434,13 @@ from calibration data and converter defaults.
   metric was supplied. Regenerating the YAML restores converter defaults unless
   the tuning is reapplied.
 
+### Decisions and risks
+
+The preserved values are extractor tuning rather than calibration: `xi`,
+`alpha`, intrinsics, image dimensions, and `Stereo.T_c1_c2` must remain the
+deterministic converter output. The user-confirmed improvement is not a
+trajectory-accuracy measurement.
+
 ## Plan change log
 
 - Revision 4 (2026-07-31): completed M3 after exact-commit vendor CTest,
@@ -467,3 +474,4 @@ from calibration data and converter defaults.
 | 2026-08-04 | M5 | Revision 6: blocked by TASK-0003 | Independently diagnosable failure extracted under the issue-task protocol | user approved task extraction; TASK-0003 execution pending |
 | 2026-08-04 | M5 | Revision 7: completed after TASK-0003 integration | Integrated replay produced non-empty maps without memory failure and honestly recorded unstable tracking | verified |
 | 2026-08-04 | M6 | Added and completed user-validated settings preservation | User confirmed improved behavior with an exact ORB extractor tuning and accepted task closure | approved and user-validated |
+| 2026-08-06 | Plan | Revision 11: closeout metadata repair | Marked the completed plan/index with allowed lifecycle states, restored M6's required risk section, and retained TASK-0003 as an external dependency in narrative evidence rather than a milestone dependency | approved task closure |
