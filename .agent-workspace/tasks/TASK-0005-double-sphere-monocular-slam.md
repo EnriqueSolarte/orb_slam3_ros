@@ -2,14 +2,14 @@
 
 ```text
 Record schema: 2
-Status: in-progress
+Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M2
-Last verified commit: package `7be47b1`; vendor `5ebad2f`
-Definition approval: approved for M1 discovery; later milestone execution requires approval
+Current milestone: M3
+Last verified commit: package pending coordinating record; vendor `3102405`
+Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
 ```
@@ -54,12 +54,12 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 | Repository | Target branch | Task branch | Worktree | Baseline / validation |
 | --- | --- | --- | --- | --- |
-| `.` | `dev` | `task/TASK-0005-double-sphere-monocular-slam` | `/home/kike/ws/dev-orbslam3-ros2-ws/src/orb_slam3_ros` | `7be47b1`; package build/evaluation later |
-| `third_party/ORB-SLAM3` | `master` | `task/TASK-0005-double-sphere-monocular-slam` | `/home/kike/ws/dev-orbslam3-ros2-ws/src/orb_slam3_ros/third_party/ORB-SLAM3` | `5ebad2f`; focused CTest later |
+| `.` | `dev` | `task/TASK-0005-double-sphere-monocular-slam` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros` | `7be47b1`; package build/evaluation later |
+| `third_party/ORB-SLAM3` | `master` | `task/TASK-0005-double-sphere-monocular-slam` | `/workspace/orbslam3_ros_ws/src/orb_slam3_ros/third_party/ORB-SLAM3` | `5ebad2f`; focused CTest later |
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M1. The plan owns state, scope, validation, risks, and revisions.
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M2. The plan owns state, scope, validation, risks, and revisions.
 
 ## Documentation and ADR traceability
 
@@ -84,12 +84,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M1 completed on 2026-08-11: DS/settings/tracking/reconstruction/visibility
   call paths inspected; `git diff --check` passed for the M1 start contract at
   package commit `40ea51a`.
-- No TASK-0005 implementation or runtime validation has run.
+- M2 vendor implementation committed at `147486a` and focused pose-validation test committed at `3102405`; focused central-bearing and existing DS geometry CTests passed.
 
 ## Next action
 
-Begin M2 only after explicit approval in the Docker-based session: implement
-and test the recorded central-bearing initializer contract.
+Await explicit M3 approval: permit Double Sphere settings only for visual monocular mode and run its recorded regressions.
 
 ## Closure
 
