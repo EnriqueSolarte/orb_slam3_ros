@@ -1,0 +1,93 @@
+# TASK-0005 — Native Double Sphere monocular visual SLAM
+
+```text
+Record schema: 2
+Status: in-progress
+Owner: Codex
+Parallel-safe: no
+Parallel approval: not-required
+Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
+Current milestone: M1
+Last verified commit: package `7be47b1`; vendor `5ebad2f`
+Definition approval: approved for M1 discovery; later milestone execution requires approval
+Parent task: none
+Parent milestone: none
+```
+
+## Objective
+
+Enable visual-only monocular SLAM from raw calibrated Double Sphere (DS) fisheye images while preserving the full calibrated field of view and existing DS stereo, pinhole-monocular, and Kannala--Brandt monocular behavior.
+
+## Acceptance criteria
+
+- [ ] DS monocular settings construct a DS camera and enter `System::TrackMonocular`.
+- [ ] Central-bearing tests recover valid relative pose and 3D points.
+- [ ] Valid DS rays with non-positive camera-frame `z` are not rejected.
+- [ ] Invalid domain, poor parallax, bad matches, and invalid pose hypotheses reject safely.
+- [ ] DS stereo, pinhole monocular, and Kannala--Brandt monocular regressions pass.
+- [ ] Raw replay has an honestly recorded initialization/map result and diagnostics.
+
+## Scope
+
+In scope: visual-only `System::MONOCULAR`; native central-bearing DS two-view initialization; DS monocular settings; existing ROS `mono` entry point; focused tests and raw replay.
+
+Out of scope: `TrackFisheyeMonocular`; rectification; RGB-D; IMU-monocular; multi-camera SLAM; calibration estimation; DS stereo changes; external solver dependencies unless later separately approved.
+
+Kalibr is a reference for DS projection, unprojection, validity boundaries, and
+test vectors only. TASK-0005 must not import Kalibr code or add it as a build or
+runtime dependency.
+
+## Affected areas and conflict assessment
+
+| Area | Expected impact / conflict |
+| --- | --- |
+| Vendor `DoubleSphere` | Replace its intentional `false` reconstruction stub. |
+| Vendor reconstruction helper | Add a narrow central-bearing pose helper; preserve legacy pinhole reconstruction. |
+| Vendor `Settings` | Accept DS for `MONOCULAR`; retain DS RGB-D and IMU-monocular rejection. |
+| Tracking/System/Frame | Preserve `TrackMonocular`; audit only pinhole visibility assumptions exposed by full-FoV evidence. |
+| ROS `src/monocular/` | Reuse current node; add only DS config/runbook or needed metadata validation. |
+| TASK-0002 DS stereo | No intended behavior change; retain as regression coverage. |
+
+Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
+
+## Repository scope
+
+| Repository | Target branch | Task branch | Worktree | Baseline / validation |
+| --- | --- | --- | --- | --- |
+| `.` | `dev` | `task/TASK-0005-double-sphere-monocular-slam` | `/home/kike/ws/dev-orbslam3-ros2-ws/src/orb_slam3_ros` | `7be47b1`; package build/evaluation later |
+| `third_party/ORB-SLAM3` | `master` | `task/TASK-0005-double-sphere-monocular-slam` | `/home/kike/ws/dev-orbslam3-ros2-ws/src/orb_slam3_ros/third_party/ORB-SLAM3` | `5ebad2f`; focused CTest later |
+
+## Plan
+
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M1. The plan owns state, scope, validation, risks, and revisions.
+
+## Documentation and ADR traceability
+
+- Source-brief migration: the original request to extend TASK-0002's DS stereo
+  model to monocular fisheye SLAM, plan comprehensively before coding, minimize
+  disruption, and start from the existing `src/monocular/` path is incorporated
+  in this task and its permanent plan.
+- No user-facing document or ADR is approved yet; M4/M6 decide what is required.
+
+## Current verified state
+
+- TASK-0002 integrated native DS geometry/raw DS stereo but intentionally rejects DS monocular settings and returns `false` from DS two-view reconstruction.
+- `TrackMonocular` owns the shared tracking lifecycle and calls the camera polymorphic reconstruction method; a fisheye-specific API would duplicate state.
+- The approved route is full-FoV central-bearing reconstruction, validated by positive bearing range, DS domain, triangulation, and reprojection rather than `z > 0`.
+
+## Validation
+
+- TASK-0002 and current DS/settings/tracking/reconstruction call paths inspected on 2026-08-11.
+- No TASK-0005 implementation or runtime validation has run.
+
+## Next action
+
+Execute M1: inventory full-FoV assumptions and formulate the central-bearing
+initializer class/API and synthetic test matrix for M2 approval.
+
+## Closure
+
+| Repository | Source branch | Target branch | Integration commit | Post-merge validation |
+| --- | --- | --- | --- | --- |
+| `.` | `not started` | `dev` | `not merged` | `not run` |
+| `third_party/ORB-SLAM3` | `not started` | `master` | `not merged` | `not run` |
