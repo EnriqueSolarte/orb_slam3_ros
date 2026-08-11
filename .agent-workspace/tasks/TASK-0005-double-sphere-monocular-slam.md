@@ -7,7 +7,7 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M1
+Current milestone: M2
 Last verified commit: package `7be47b1`; vendor `5ebad2f`
 Definition approval: approved for M1 discovery; later milestone execution requires approval
 Parent task: none
@@ -74,16 +74,22 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - TASK-0002 integrated native DS geometry/raw DS stereo but intentionally rejects DS monocular settings and returns `false` from DS two-view reconstruction.
 - `TrackMonocular` owns the shared tracking lifecycle and calls the camera polymorphic reconstruction method; a fisheye-specific API would duplicate state.
 - The approved route is full-FoV central-bearing reconstruction, validated by positive bearing range, DS domain, triangulation, and reprojection rather than `z > 0`.
+- M1 found generic monocular reconstruction and BA paths already use camera
+  polymorphism. `Frame::isInFrustum`, `Frame::isInFrustumChecks`, and KeyFrame
+  projection helpers still impose pinhole `Pc.z >= 0` and, in places, `x/z`,
+  `y/z`; M5 owns evidence-gated runtime repairs for those full-FoV blockers.
 
 ## Validation
 
-- TASK-0002 and current DS/settings/tracking/reconstruction call paths inspected on 2026-08-11.
+- M1 completed on 2026-08-11: DS/settings/tracking/reconstruction/visibility
+  call paths inspected; `git diff --check` passed for the M1 start contract at
+  package commit `40ea51a`.
 - No TASK-0005 implementation or runtime validation has run.
 
 ## Next action
 
-Execute M1: inventory full-FoV assumptions and formulate the central-bearing
-initializer class/API and synthetic test matrix for M2 approval.
+Begin M2 only after explicit approval in the Docker-based session: implement
+and test the recorded central-bearing initializer contract.
 
 ## Closure
 

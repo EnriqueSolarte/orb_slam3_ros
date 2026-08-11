@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 3
-Current milestone: M1
+Plan revision: 4
+Current milestone: M2
 ```
 
 Proposed milestones grant no execution authority.
@@ -24,8 +24,8 @@ Kalibr as a dependency.
 
 | ID | Milestone | State | Revision | Depends on | Last change |
 | --- | --- | --- | --- | --- | --- |
-| M1 | Contract, full-FoV audit, solver design | `in-progress` | 2 | TASK-0002 | Execution approved 2026-08-11 |
-| M2 | Central-bearing DS two-view reconstruction | `proposed` | 1 | M1 | Created 2026-08-11 |
+| M1 | Contract, full-FoV audit, solver design | `completed` | 3 | TASK-0002 | Audit accepted 2026-08-11 |
+| M2 | Central-bearing DS two-view reconstruction | `ready-for-approval` | 2 | M1 | Detailed contract recorded 2026-08-11 |
 | M3 | DS monocular settings/core integration | `proposed` | 1 | M2 | Created 2026-08-11 |
 | M4 | ROS configuration/raw-stream operation | `proposed` | 1 | M3 | Created 2026-08-11 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `proposed` | 1 | M3, M4 | Created 2026-08-11 |
@@ -33,8 +33,8 @@ Kalibr as a dependency.
 
 ## M1 — Contract, full-FoV audit, and solver design
 
-State: `in-progress`
-Revision: 2
+State: `completed`
+Revision: 3
 Depends on: TASK-0002
 
 Deliverable: a verified inventory of DS initialization/downstream visibility assumptions, synthetic-test requirements, dataset/metrics, and an approval-sized M2 design. Inspect `DoubleSphere`, `GeometricCamera`, `TwoViewReconstruction`, `Tracking`, `Frame`, `MapPoint`, and projection/visibility sites. No code change. Completion requires user approval of the M2 API, algorithm, and test matrix.
@@ -58,13 +58,90 @@ Deliverable: a verified inventory of DS initialization/downstream visibility ass
   `TwoViewReconstruction`, and DS stereo. A public `TrackFisheyeMonocular` API
   is not part of this task.
 
+### Closeout
+
+- **What:** Audited DS initialization, generic optimization, and projection/
+  visibility paths; defined the smallest central-bearing M2 boundary.
+- **Why:** DS temporal matches are rays, not pinhole-plane points. Full-FoV
+  design must not couple ORB-SLAM3 to Kalibr or duplicate tracking lifecycle.
+- **How:** Traced `DoubleSphere`, `GeometricCamera`, `Tracking`, `Frame`,
+  `KeyFrame`, `G2oTypes`, and `Optimizer`; compared bearing semantics to
+  reference-only Kalibr.
+- **Where:** Inspected `src/Tracking.cc`, `src/Frame.cc`, `src/KeyFrame.cc`,
+  `src/G2oTypes.cc`, `src/Optimizer.cc`, and camera-model sources. No vendor
+  source changed.
+- **Evidence:** Package M1 contract commit `40ea51a`; `git diff --check` passed
+  before it. Generic mono reconstruction/BA uses virtual camera projection and
+  Jacobians, but Frame frustum checks and KeyFrame projection helpers reject
+  `Pc.z < 0`.
+- **Known limits:** Host-only source audit; no Docker build or replay. M5 owns
+  runtime visibility repairs; they are not bundled into initial M2 scope.
+
 ## M2 — Central-bearing DS two-view reconstruction
 
-State: `proposed`
-Revision: 1
+State: `ready-for-approval`
+Revision: 2
 Depends on: M1
 
-Deliverable: DS reconstruction from full-FoV central-bearing correspondences. Scope: pose estimation, pose disambiguation, ray triangulation, and DS-domain/reprojection validation only. Tests: exact/noisy scenes, valid non-positive-z rays, outliers, bad matches, invalid rays, pure rotation, and poor parallax. Preserve `TrackMonocular`, legacy `TwoViewReconstruction`, and DS stereo.
+### Deliverable
+
+DS reconstruction from full-FoV central-bearing correspondences, exposed only
+through the existing `DoubleSphere::ReconstructWithTwoViews` virtual method.
+
+### Class and API boundary
+
+Add `CentralCameraTwoViewReconstruction` in the vendor repository. It owns
+robust central-bearing pose estimation, candidate-pose selection, and ray
+triangulation; it does not own DS pixel equations or tracking state.
+
+`DoubleSphere::ReconstructWithTwoViews` owns matched-keypoint validation and DS
+pixel-to-bearing conversion, then delegates valid bearing pairs to the helper.
+The public `GeometricCamera` signature, `System::TrackMonocular`,
+`Tracking::GrabImageMonocular`, and legacy `TwoViewReconstruction` stay
+unchanged.
+
+### Algorithm contract
+
+1. DS-unproject both pixels for each indexed ORB match; reject invalid/nonfinite
+   rays and normalize every valid ray.
+2. Fit an essential matrix from central-bearing pairs with deterministic RANSAC
+   eight-point sampling; enforce essential rank/singular values and score with
+   a bearing epipolar residual.
+3. Decompose the selected matrix into `R,t`; choose a hypothesis by positive
+   range along both rays, not camera-frame `z`.
+4. Triangulate accepted pairs as closest points of posed rays. Reject insufficient
+   angle, non-positive range, excessive ray separation, invalid DS projection,
+   or excessive DS reprojection error.
+5. Return existing `T21`, `vP3D`, and `vbTriangulated` outputs so current map
+   creation remains the only caller.
+
+The first version rejects pure rotation, insufficient parallax, and
+homography-dominant/planar scenes. Bearing-space homography initialization is
+a later proposed extension, not hidden M2 scope.
+
+### Files and tests
+
+- New vendor files: `include/CentralCameraTwoViewReconstruction.h`,
+  `src/CentralCameraTwoViewReconstruction.cc`, and focused test source.
+- DS edits: `include/CameraModels/DoubleSphere.h`,
+  `src/CameraModels/DoubleSphere.cpp`, and `CMakeLists.txt` registration.
+- Tests: exact/noisy pose; valid non-positive-z rays; outliers; invalid rays;
+  wrong matches; pure rotation; poor parallax; pose sign; triangulation and
+  reprojection error.
+- Regressions: existing DS geometry/stereo, pinhole monocular, and
+  Kannala--Brandt monocular initialization.
+
+### Risks and non-goals
+
+No Kalibr source import/dependency. M2 does not modify runtime frustum checks;
+M5 owns the identified `Pc.z` blockers after replay evidence. No new fisheye
+tracking API and no RGB-D, IMU, multi-camera, or DS stereo changes.
+
+### Approval and completion condition
+
+Execution requires explicit M2 approval in Docker. Completion requires focused
+vendor tests, existing regressions, and a clean committed vendor slice with a
+coordinating package record.
 
 ## M3 — DS monocular settings and core integration
 
@@ -105,3 +182,4 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-11 | Plan, M1-M6 | Revision 1 created | User approved visual-only, full-FoV DS monocular planning with central-bearing initialization and no fisheye-specific tracking API | approved for tracking/planning; execution pending |
 | 2026-08-11 | Architecture decision | Revision 2 records Kalibr as a reference-only source | User rejected a new dependency; reuse only the mathematical behavior as a comparison/reference | approved |
 | 2026-08-11 | M1 | Revision 3 starts M1 and records its Kalibr/central-bearing software-design contract | User approved branch creation, commit, and M1 start | approved |
+| 2026-08-11 | M1, M2 | Revision 4 closes M1 and defines M2 class/API/algorithm/test contract | User accepted M1 audit and requested Docker-based continuation | approved for M1 closeout; M2 execution pending |
