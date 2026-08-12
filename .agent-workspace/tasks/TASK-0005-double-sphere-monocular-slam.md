@@ -97,7 +97,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-M15 completed: bounded busy-mapper admission increased map churn and remains disabled. M6 is proposed; no merge is authorized.
+M16 is proposed: a geometry-labelled global-candidate matcher diagnostic must decide local-window versus descriptor failure before a descriptor trial. No merge is authorized.
 
 ## Closure
 

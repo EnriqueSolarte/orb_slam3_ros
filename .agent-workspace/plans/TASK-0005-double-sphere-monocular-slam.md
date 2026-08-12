@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 23
+Plan revision: 24
 Current milestone: M6
 ```
 
@@ -42,11 +42,12 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 8 | M9, M11, M12, M14 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 9 | M9, M11, M12, M14, M15, M16 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
 | M15 | Bounded DS local-mapper keyframe admission | `completed` | 2 | M14 | Admit already-qualified DS keyframes while busy only below a fixed queue limit |
+| M16 | DS global-candidate matcher diagnostic | `proposed` | 1 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -600,3 +601,19 @@ Vendor `3673acf` adds disabled-by-default `LocalMapping.dsMonocularBusyQueueLimi
 Focused CTest passed 6/6 and ROS package build passed. In matched M14-hybrid replay, three busy-mapper admissions occurred (frames 100, 150, 200); observed sampled queue high-water was 0, within the bound. Map creations increased from 4 (M14) to 5 (M15), with no demonstrated stability gain. The bound prevented unbounded queuing but did not solve map churn. Keep disabled; local-mapper busy was a contributing gate, not the root cause.
 
 | 2026-08-12 | M15 | Completed bounded local-mapper admission experiment | Three bounded busy admissions, queue stayed within limit, but map churn increased (5 vs 4); keep disabled | completed |
+
+## M16 — DS global-candidate matcher diagnostic
+
+State: `proposed`
+Revision: 1
+Depends on: M12, M14, M15
+
+**Goal.** Determine whether the peripheral failure persists when the local projection search window is removed. This separates candidate-window availability from descriptor discrimination before any descriptor replacement.
+
+**Design.** Diagnostic-only, DS visual-monocular local-map matching. For sampled 90--135-degree projections, retain the current bounded local-window result and additionally search every current-frame descriptor outside only a small duplicate-radius exclusion. Use the existing Hamming distance and ratio logic, then label a proposed match against the projected-map-point geometry/reprojection gate. Report: global candidate count, best/second-best distances, current-window/global pass rates, geometry-valid true matches, and the radial bin. Do not feed global matches to pose optimization or change runtime tracking decisions.
+
+**Interpretation.** If geometry-valid global matches are common but local-window matches are rare, the principal problem is projection uncertainty/search radius. If global candidates still have weak Hamming separation or fail geometric validation, descriptor/patch repeatability is the leading cause. Full-image nearest neighbour by itself is not proof: false matches rise with candidate count, therefore geometric labels and a raw/hybrid A/B are mandatory.
+
+**Validation.** Focused CTests, ROS build, and matched raw/M14-hybrid replay with diagnostics. Measure overhead separately. No production brute-force matching, descriptor replacement, matcher threshold change, or keyframe-policy change.
+
+| 2026-08-12 | M16 | Proposed global-candidate matcher diagnostic | User requested full-FoV brute-force experiment; geometry-labelled diagnostic is needed to make its result interpretable | proposed; execution pending |
