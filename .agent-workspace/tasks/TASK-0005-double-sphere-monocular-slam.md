@@ -2,12 +2,12 @@
 
 ```text
 Record schema: 2
-Status: ready
+Status: completed-unmerged
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M6
+Current milestone: none
 Last verified vendor commits: `44c2581`, `f7a03ed`; M9 `90015f6`; M12 `51de8fb`; M13 `0538239`; M14 `e2c516c`; M15 `3673acf`; M16 `8f155fc`; M17 `f427b77`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
@@ -59,7 +59,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M6. The plan owns state, scope, validation, risks, and revisions.
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; no current execution milestone. The plan owns state, scope, validation, risks, and revisions.
 
 ## Documentation and ADR traceability
 
@@ -69,7 +69,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
   in this task and its permanent plan.
 - - Changed path: `config/monocular/double_sphere_cam0.yaml`; reason: single-camera raw DS calibration from validated Kalibr cam0 values.
 - Changed path: `how-to-use-monocular-double-sphere.md`; reason: reproducible existing `mono` invocation and calibration/topic limits.
-- No ADR is required yet; M6 will assess durable architectural documentation.
+- No separate ADR is required: M6 records the durable final decision in the permanent plan.
 
 ## Current verified state
 
@@ -98,7 +98,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-M6 documentation/merge readiness is ready for explicit execution approval; no merge is authorized.
+TASK-0005 implementation and evidence documentation are complete on the task branches. Integration into `dev`/`master`, archive, tag, push, and post-merge validation remain explicitly unapproved.
 
 ## Closure
 

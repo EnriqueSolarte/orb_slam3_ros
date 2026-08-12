@@ -3,11 +3,11 @@
 ```text
 Record schema: 2
 Task: TASK-0005
-Status: in-progress
+Status: completed-unmerged
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 27
-Current milestone: M6
+Plan revision: 28
+Current milestone: none
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,7 +42,7 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `ready-for-approval` | 10 | M9, M11, M12, M14, M15, M16, M17 | Descriptor-decision evidence recorded; awaiting explicit merge-readiness execution approval 2026-08-12 |
+| M6 | Documentation, decision record, and handoff readiness | `completed` | 11 | M9, M11, M12, M14, M15, M16, M17 | Final evidence summary and recommended operating profile recorded; integration remains unapproved |
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
@@ -514,11 +514,11 @@ Virtual-view patch scale and orientation, overlap deduplication, raw-coordinate 
 
 Vendor `0538239` adds opt-in five-view DS reprojection with cached raw-coordinate maps, ordinary ORB, raw-coordinate deduplication, and valid virtual-pyramid-level capping (512 px / scale 2 => 3 levels). CTest: 6/6 passed; ROS package build passed. At 10x replay of `/data/stereo-test/_0` it ran past frame 400 and initialized maps. Steady extraction: raw 15.6130 ms (3 samples) vs M13 15.8359 ms (8): +0.2229 ms, +1.4%. First frame cost: 57.11 vs 28.63 ms for one-time grids. Quality regressed: 1,293--1,400 vs 1,938--1,948 keypoints and 90--135-degree bin frame 50: 124 vs 249; more short maps. Keep disabled; this formulation is not deployment-ready.
 
-## M6 — Documentation and merge readiness
+## M6 — Documentation, decision record, and handoff readiness
 
-State: `proposed`
-Revision: 8
-Depends on: M9, M11, M12, M14
+State: `completed`
+Revision: 11
+Depends on: M9, M11, M12, M14, M15, M16, M17
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -654,3 +654,69 @@ Depends on: M16
 **Conclusion and known limits.** Tangent normalization lowers raw Hamming distance materially but does not create a trustworthy full-FoV correspondence in this small, reset-prone replay. BRISK is materially less discriminative here, and its ratio accepts are geometrically false. The current tangent prototype is far too expensive for production and OpenCV ORB is not bit-identical to ORB-SLAM3's extractor. Keep it diagnostic-only; do not migrate descriptors or relax matching thresholds. A future production proposal would need cached normalized descriptors, a compatible vocabulary/relocalization strategy, and broader replay/trajectory evidence.
 
 | 2026-08-12 | M17 | Completed patch-normalization and alternate-descriptor diagnostic | Normalized patches improve descriptor distance but not geometric validity; BRISK is weaker and both are too immature for production | completed |
+
+## Final evidence summary and operating decision
+
+This section is the authoritative concise handoff for TASK-0005. It records the experiments in the order needed to interpret them, distinguishes demonstrated behavior from hypotheses, and gives the safe operational configuration. It does not claim stable full-recording DS monocular SLAM, trajectory accuracy, production readiness, or integration into `dev`/`master`.
+
+### Delivered system boundary
+
+TASK-0005 enables visual-only monocular SLAM directly from calibrated raw Double Sphere images. DS settings construct the DS camera in `System::MONOCULAR`; `System::TrackMonocular` remains the only public tracking path. Initialization uses central bearings, robust relative-pose selection, ray triangulation, DS-domain checks, and DS reprojection checks; valid observations are not rejected merely because camera-frame `z` is non-positive. Existing DS stereo, pinhole monocular, and Kannala--Brandt paths were intentionally preserved.
+
+### Recommended operational setting
+
+Use the M7 raw-ORB profile for quality evaluation, with replay at `playback_rate:=1.0` rather than 10x:
+
+```yaml
+ORBextractor.nFeatures: 2000
+ORBextractor.scaleFactor: 2.0
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 10
+ORBextractor.detector: FAST
+ORBextractor.multiProjection: 0
+ORBextractor.minCandidatesForFallback: 1
+LocalMapping.dsMonocularBusyQueueLimit: 0
+ORBmatcher.dsGlobalCandidateDiagnostic: 0
+ORBmatcher.dsPatchDescriptorDiagnostic: 0
+```
+
+This is the best demonstrated profile, not a claim of full stability. In controlled 1x replay it reduced local-map failures from 340 to 296 and active-map resets from 11 to 4 against the committed baseline. The user-owned working copy of `config/monocular/double_sphere_cam0.yaml` is deliberately not altered or included in this closeout commit; apply the values above only after reviewing local calibration/configuration changes.
+
+### Experiment-to-decision record
+
+| Evidence | Measured result | Decision |
+| --- | --- | --- |
+| M7 ORB tuning | M7 profile improved failures/resets over baseline but remained unstable. | Use M7 raw FAST profile as the reference. |
+| M8 sparse-cell FAST fallback | More candidates, but replay was not better than M7. | Leave fallback at default 1; do not use as a stability fix. |
+| M9 AGAST detector | Only minor peripheral signal; no demonstrated overall stability gain. | Keep FAST as default. |
+| M10--M11 DS visibility/radial telemetry | Removing DS `z`-visibility blockers did not improve M7 stability; 90--135 degree local-map associations still collapsed. | Peripheral failure is not only a pinhole visibility condition. |
+| M13 replacement multi-projection ORB | Fewer features/peripheral-bin features despite low steady cost increase. | Keep disabled. |
+| M14 hybrid multi-projection ORB | 90--135 degree features +36.7%, but front-end cost +180.6% and no map-stability evidence. | Keep disabled. More detections alone are insufficient. |
+| M15 busy local-mapper admission | Bounded queue held, but map churn increased from 4 to 5. | Keep queue limit 0; do not relax keyframe insertion. |
+| M16 full-image raw-ORB diagnostic | Global nearest neighbours produced no geometry-valid peripheral match. | Wider search is not a production fix; descriptor/patch repeatability is implicated. |
+| M17 tangent ORB and BRISK diagnostic | Tangent ORB improved mean Hamming best/second 59.8/63.0 to 52.4/55.0, but no geometry-valid match; BRISK 96.7/111.0 was weaker; prototype cost 1.17 s per sampled point. | Patch distortion contributes. Do not deploy this prototype, relax thresholds, or migrate to BRISK. |
+
+### Evidence-based diagnosis
+
+There is no demonstrated hyperparameter-only remedy. Increased keypoint count, fallback detection, AGAST, denser peripheral extraction, local-mapper admission, and full-FoV brute-force matching did not establish stable peripheral tracking. The strongest supported diagnosis is a combined peripheral observation-quality problem: DS patch distortion/repeatability is evidenced by M17, while possible calibration/reprojection degradation has not yet been quantitatively isolated. It is not justified to call the feature descriptor alone the root cause.
+
+### Deferred follow-up, if work resumes
+
+1. Measure reprojection residual by bearing angle against a trusted calibration target or independent stereo reference. A strong peripheral residual trend would make calibration/geometry correction the priority.
+2. If geometry is sound, prototype cached DS tangent-plane descriptors at keyframe observations and compare only projected local candidates. This preserves the M17 signal without full-image brute force or the current prohibitive cost.
+3. Only if cached normalized ORB still lacks geometry-valid matches, evaluate AKAZE/MLDB or a learned descriptor using the same geometry-labelled protocol. Any production descriptor migration must include a compatible vocabulary/relocalization design and trajectory-level validation.
+
+### M6 closeout
+
+**What.** Consolidated the final system boundary, selected M7 profile, experiment outcomes, evidence-based diagnosis, and safe follow-up sequence into this permanent plan section.
+
+**Why.** The experiments changed the likely failure mechanism from keypoint count or keyframe policy to peripheral observation quality. A single authoritative record prevents later work from rerunning rejected approaches or overstating partial evidence.
+
+**Where.** `src/orb_slam3_ros/.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; task and derived indexes identify the closeout and unmerged handoff state.
+
+**Evidence.** This closeout consolidates committed vendor M2--M17 results, including final vendor `f427b77` and root coordination `59c1708`; final M17 focused CTest passed 5/5, package build passed, and its validated 10x replay published all 772 camera frames. Existing compiler warnings are unchanged Eigen/DBoW2/Kannala warnings.
+
+**Known limits.** No merge, tag, archive, or push occurred. The task remains unmerged because integration approval and post-merge validation were not requested. This closeout does not replace a formal trajectory-accuracy, calibration-target, memory, or long-duration stability evaluation.
+
+| 2026-08-12 | M6 | Completed final decision record and handoff documentation | User requested literal experiment summary, documented operating profile, and task closeout without integration | completed |
