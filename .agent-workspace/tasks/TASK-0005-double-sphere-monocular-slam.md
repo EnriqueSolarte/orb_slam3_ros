@@ -2,13 +2,13 @@
 
 ```text
 Record schema: 2
-Status: in-progress
+Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M6
-Last verified vendor commit: `f068cac`; M10 coordination commit: `c2f62ff`
+Current milestone: M9
+Last verified vendor commits: `44c2581`, `f7a03ed`; M11 package closeout commit pending
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -95,7 +95,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-M6 documentation/merge-readiness remains proposed; do not merge without separate approval.
+Await explicit M9 approval to evaluate AGAST as a detector-only experiment; do not merge without separate approval.
 
 ## Closure
 

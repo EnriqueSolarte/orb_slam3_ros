@@ -3,11 +3,11 @@
 ```text
 Record schema: 2
 Task: TASK-0005
-Status: in-progress
+Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 10
-Current milestone: M6
+Plan revision: 12
+Current milestone: M9
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,10 +42,11 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 4 | M10 | Depends on DS peripheral compatibility evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 5 | M11 | Depends on DS radial tracking-quality evidence 2026-08-12 |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
+| M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
-| M9 | Alternative detector experiment (AGAST) | `ready-for-approval` | 1 | M8 | M8 did not improve measured stability 2026-08-12 |
+| M9 | Alternative detector experiment (AGAST) | `ready-for-approval` | 2 | M8 | M11 shows 90-135 degree matching failure 2026-08-12 |
 
 ## M1 — Contract, full-FoV audit, and solver design
 
@@ -327,12 +328,12 @@ initialization, mapper/keyframe policy, or replay transport.
 ## M9 — Alternative detector experiment (AGAST)
 
 State: `ready-for-approval`
-Revision: 1
+Revision: 2
 Depends on: M8
 
 M8 did not provide an adequate measured improvement. If approved, M9 will evaluate AGAST as a
 keypoint detector only: AGAST candidates flow through the existing octree,
-orientation, ORB descriptor, vocabulary, and matcher. M9 requires explicit execution approval; it has not executed.
+orientation, ORB descriptor, vocabulary, and matcher. M9 requires explicit execution approval; it has not executed. M11 now provides a specific rationale: 90-135 degree local-map projections rarely produced new matches and produced no final associations, so an alternate detector may be evaluated for repeatability while keeping ORB descriptors and all tracking policy unchanged.
 
 ## M10 — DS peripheral visibility compatibility and telemetry
 
@@ -379,11 +380,43 @@ residual weighting and DS sector quotas require M10 telemetry first.
 - **Telemetry:** The new 50-frame bearing samples contain non-central features: frame 350 recorded `0-45=41`, `45-90=1161`, and `90-135=621`; no sample contained a `135-180` feature. This confirms feature coverage through 135 degrees but does not measure match inliers or reprojection residuals.
 - **Result:** The semantic DS visibility correction is verified, but this replay does not demonstrate a stability improvement. Keep residual weighting and DS sector quotas deferred; do not infer peripheral-feature reliability solely from their count.
 
+## M11 — DS radial tracking-quality telemetry
+
+State: `completed`
+Revision: 2
+Depends on: M10
+
+### Deliverable
+
+Measure, without changing SLAM decisions, whether DS peripheral features become local projection matches and pose-optimization inliers. Include radial pixel residuals and keyframe-decision events so the next behavioral change is evidence-led.
+
+### Scope and design
+
+`Tracking` owns the telemetry: during visual DS monocular local-map tracking it counts projection-visible local map points and new local projection matches by 0-45, 45-90, 90-135, and 135-180 degree bearing bands. After pose optimization it reports associated map points, inliers, outliers, and median pixel residual per band. It also records whether `NeedNewKeyFrame` requested and actually created a keyframe. Output is bounded to every 50th frame plus each tenth failed frame; each emitted sample includes the current keyframe request and creation state.
+
+### Validation and completion condition
+
+Build the vendor and package, run focused CTests, then replay the committed M7 profile at 1x. Record processed and published frames, map creations, failures, resets, and representative radial-quality samples. Completion requires an honest diagnosis; it does not require tracking improvement.
+
+### Risks and out of scope
+
+Telemetry observes final frame associations and cannot attribute every match to a unique upstream matcher once methods overlap. It must not change feature detection, matching thresholds, keyframe criteria, calibration, camera geometry, or optimization weights. M9 AGAST remains separate and unexecuted.
+
+### Closeout
+
+- What: Added DS monocular tracking-quality telemetry by bearing band: local-map projection candidates, new local projection matches, final associations, pose inliers and outliers, median pixel residual, and sampled keyframe request and creation state.
+- Why: M10 showed peripheral features but could not distinguish weak detection, matching, pose outliers, or keyframe behavior.
+- How: Tracking SearchLocalPoints records DS projection candidates and newly associated feature slots before pose optimization; Tracking LogDSMonocularTrackingQuality reads final frame state after local-map tracking. Output is every 50 frames plus each tenth failed frame, without changing SLAM decisions.
+- Where: Vendor include Tracking.h and src Tracking.cc; no public API, settings, detector, matcher threshold, keyframe criterion, or optimizer weight changed.
+- Evidence: Vendor commits 44c2581 and f7a03ed; five focused CTests and colcon build packages-select orbslam3 symlink-install passed. Final 1x replay used temporary committed-M7 settings, published and processed 772 frames, created 8 maps, reported 294 local-map failures and 4 resets, and emitted 37 bounded quality samples.
+- Result: Across emitted samples, 0-45 degrees had 3867 projected candidates, 790 new matches, 1014 associations, 755 inliers, and 259 outliers; 45-90 had 3523, 583, 356, 292, and 64. The 90-135 band had 988 candidates but only 20 new matches and zero final associations or inliers; 135-180 had none. It is therefore a peripheral repeatability and matching bottleneck before residual weighting. Keyframe requests were true during loss episodes but no keyframe was created while tracking was failed.
+- Known limits: Measurements sample final local-map state and do not assign descriptor distance or optimizer residual to a rejected tentative match. Replay counts vary slightly across runs, so these are diagnostic evidence rather than a new stability claim. M9 is the evidence-supported next detector-only experiment; DS sector quotas or residual weighting remain deferred.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 3
-Depends on: M8
+Revision: 5
+Depends on: M11
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -407,3 +440,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M8, M9 | Completed FAST fallback experiment and promoted detector option to approval-ready | Focused tests passed but replay was not better than M7; AGAST remains unexecuted | M8 completed; M9 execution pending |
 | 2026-08-12 | M10 | Added and started DS peripheral compatibility slice | User observed poor peripheral points; code review confirmed visual-monocular DS z-gated matching | approved for execution |
 | 2026-08-12 | M10 | Completed DS peripheral compatibility experiment | Vendor `f068cac`, focused tests, package build, and controlled replay completed; replay did not improve M7 stability metrics | completed |
+| 2026-08-12 | M11 | Added and started radial tracking-quality telemetry | User approved measurement before another behavioral change | approved for execution |
+| 2026-08-12 | M11 | Completed radial tracking-quality telemetry | Final 1x replay shows no surviving 90-135 degree local-map associations; M9 is now evidence-supported | completed |
