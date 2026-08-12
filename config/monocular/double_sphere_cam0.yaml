@@ -1,0 +1,36 @@
+%YAML:1.0
+
+# TASK-0005 M4: raw calibrated Kalibr cam0 Double Sphere monocular configuration.
+File.version: "1.0"
+Camera.type: "DoubleSphere"
+
+Camera1.xi: 0.0082611516722334057
+Camera1.alpha: 0.52863773111724111
+Camera1.fx: 461.01795661593587
+Camera1.fy: 460.96629335567445
+Camera1.cx: 963.22564210786516
+Camera1.cy: 622.33690038917621
+
+
+Camera.width: 1920
+Camera.height: 1200
+Camera.fps: 20
+Camera.RGB: 1
+
+# TASK-0002 dataset-validated ORB tuning for /data/stereo-test/_0.
+ORBextractor.nFeatures: 2000
+ORBextractor.scaleFactor: 1.5
+ORBextractor.nLevels: 6
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 1.0
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.05
+Viewer.CameraLineWidth: 2.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -10.0
+Viewer.ViewpointZ: -0.1
+Viewer.ViewpointF: 2000.0

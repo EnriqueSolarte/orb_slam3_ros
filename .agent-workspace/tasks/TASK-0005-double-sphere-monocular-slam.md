@@ -2,13 +2,13 @@
 
 ```text
 Record schema: 2
-Status: in-progress
+Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M4
-Last verified commit: package pending M3 coordinating record; vendor `c8e8b36`
+Current milestone: M5
+Last verified commit: package pending M4 coordinating record; vendor `c8e8b36`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -67,7 +67,9 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
   model to monocular fisheye SLAM, plan comprehensively before coding, minimize
   disruption, and start from the existing `src/monocular/` path is incorporated
   in this task and its permanent plan.
-- No user-facing document or ADR is approved yet; M4/M6 decide what is required.
+- - Changed path: `config/monocular/double_sphere_cam0.yaml`; reason: single-camera raw DS calibration from validated Kalibr cam0 values.
+- Changed path: `how-to-use-monocular-double-sphere.md`; reason: reproducible existing `mono` invocation and calibration/topic limits.
+- No ADR is required yet; M6 will assess durable architectural documentation.
 
 ## Current verified state
 
@@ -89,7 +91,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-Complete approved M4: record the raw-calibrated DS YAML, existing `mono` invocation, and package-build evidence.
+Await explicit M5 approval: run raw replay, record initialization/map diagnostics, and repair only evidence-proven full-FoV runtime blockers.
 
 ## Closure
 
