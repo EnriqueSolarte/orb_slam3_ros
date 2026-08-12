@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 19
+Plan revision: 21
 Current milestone: M6
 ```
 
@@ -42,9 +42,10 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 7 | M9, M11, M12 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 8 | M9, M11, M12, M14 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
+| M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -513,8 +514,8 @@ Vendor `0538239` adds opt-in five-view DS reprojection with cached raw-coordinat
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 7
-Depends on: M9, M11, M12
+Revision: 8
+Depends on: M9, M11, M12, M14
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -547,3 +548,32 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M13 | Proposed multi-projection ORB front-end experiment | M12 supports a front-end that addresses both local coverage and patch distortion before a descriptor replacement | proposed; execution pending |
 | 2026-08-12 | M13 | Started opt-in multi-projection ORB experiment | User approved M13 implementation and requested measured computational load | approved for execution |
 | 2026-08-12 | M13 | Completed DS multi-projection ORB experiment | Stable but fewer features and worse peripheral-bin count; measured steady front-end load +1.4%, so default remains raw | completed |
+
+## M14 — Hybrid peripheral DS ORB and keyframe-gate telemetry
+
+State: `completed`
+Revision: 2
+Depends on: M12, M13
+
+Deliverable: opt-in raw ORB plus additive 45--135-degree virtual-view ORB features, raw-coordinate deduplication, valid virtual pyramid levels, timing/bin telemetry, and `NeedNewKeyFrame` gate-reason telemetry. Validation: focused tests, vendor/ROS build, matched raw/hybrid replay. No keyframe-policy, matcher, calibration, or descriptor changes.
+
+### Exact design
+
+`ORBextractor.multiProjection: 2` selects hybrid mode; `1` preserves M13 replacement mode and `0` stays raw. Hybrid first runs the unchanged raw ORB extractor, then adds four overlapping virtual views (left/right/up/down; no forward view) at `multiProjectionImageSize` (benchmark 1024 px), with `ORBextractor.multiProjectionPeripheralFeatures` total additive budget (benchmark 1200). The helper excludes virtual features below 45 or at/above 135 degrees after DS unprojection and deduplicates against raw features in 8-pixel raw cells. It retains keypoint/descriptor row alignment.
+
+`NeedNewKeyFrame` logs its early rejection and final condition values only every 50 DS monocular frames. It must not change any return condition. The matched benchmark uses M7 raw settings plus mode 2 / 1024 / 1200. Success means an honest result: stable execution, raised 90--135 degree feature count without losing raw central features, and measured cost; no quality improvement is assumed.
+
+### Closeout
+
+**Implementation.** Vendor `e2c516c` adds mode `2` to `ORBextractor.multiProjection`: unchanged raw ORB first, then four 45--135-degree virtual views (left/right/up/down) at 1024 px and an additive 1,200-feature budget. Raw-coordinate 8-pixel deduplication retains descriptor alignment. Mode `1` remains M13 replacement; mode `0` remains raw. `NeedNewKeyFrame` logs existing decisions and gate values every 50 DS-monocular frames, without altering any branch.
+
+
+**Evidence.** Focused CTest 6/6 passed; `colcon build --packages-select orbslam3 --symlink-install` passed. Matched 10x `/data/stereo-test/_0` replay: raw steady 14.7847 ms (9 samples), hybrid 41.4843 ms (7), +26.6996 ms / **+180.6%**. Hybrid average bins: 0--45 1035.5 vs raw 1014.6; 45--90 1536.6 vs 1195.7; 90--135 537.0 vs 392.9 (**+36.7%**). Both runs created four maps.
+
+**Conclusion/limits.** Hybrid solves the feature-coverage loss of M13 but is too expensive at this 1024/1200 configuration and did not establish better map stability. Keyframe logs show `c2` often true while `mapper-idle=0`; insertion is therefore constrained by local-mapper availability, not a hidden rejection threshold. Keep M14 disabled; do not change keyframe policy from this evidence. Next research should lower peripheral compute or improve descriptor survival, and measure local-mapper backlog before any insertion-policy change.
+
+## Plan change log addendum
+
+| Date | Milestone | Change | Reason | Approval |
+| --- | --- | --- | --- | --- |
+| 2026-08-12 | M14 | Completed hybrid peripheral ORB and keyframe-gate experiment | Peripheral coverage +36.7% but front-end cost +180.6%; local-mapper availability, not keyframe threshold, often blocks insertion | completed |
