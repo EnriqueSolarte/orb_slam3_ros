@@ -237,6 +237,19 @@ A 10x replay is a throughput stress experiment, not a tracking-quality score: dr
   sequence and these measurements. It still has 296 local-map failures and four
   resets, so it does not establish stable tracking or trajectory accuracy.
 
+### Post-closeout hypothesis (2026-08-12)
+
+The remaining instability may be related to visual-monocular keyframe insertion
+rather than the ORB extractor profile alone. This is not established by the M7
+measurements: they counted map creations, tracking failures, and active-map
+resets, but did not record why `Tracking::NeedNewKeyFrame()` accepted or
+rejected each frame. In visual `MONOCULAR` mode, the current logic inserts only
+when tracking remains above 15 inliers, the inlier/reference ratio crosses its
+0.90 threshold, and local mapping is able to accept a keyframe. A follow-up
+must instrument those gates and mapper state before changing insertion policy;
+it must not reinterpret this annotation as evidence that denser keyframes are
+beneficial.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
@@ -260,3 +273,4 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M7, M6 | Added tuning milestone and revised merge-readiness dependency | User requested a dedicated best-settings milestone; tuning evidence must precede merge readiness | approved for tracking; M7 execution pending |
 | 2026-08-12 | M7 | Started controlled ORB tuning | User explicitly approved M7 execution | approved |
 | 2026-08-12 | M7 | Completed selected ORB profile | Controlled 772-frame 1x comparison favored `2.0/8/10`; full stable tracking remains unproven | completed |
+| 2026-08-12 | M7 | Added post-closeout keyframe-insertion hypothesis | User identified keyframe creation as a possible cause; recorded as unvalidated because M7 has no per-frame insertion-gate telemetry | approved for record only |
