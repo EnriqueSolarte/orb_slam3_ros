@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 15
-Current milestone: M12
+Plan revision: 17
+Current milestone: M13
 ```
 
 Proposed milestones grant no execution authority.
@@ -43,7 +43,8 @@ Kalibr as a dependency.
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
 | M6 | Documentation/merge readiness | `proposed` | 7 | M9, M11, M12 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
-| M12 | Fisheye peripheral descriptor/matcher diagnostic | `proposed` | 1 | M9, M11 | Measure the descriptor-stage bottleneck before choosing a corrective approach 2026-08-12 |
+| M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
+| M13 | DS multi-projection ORB front-end experiment | `proposed` | 1 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -437,9 +438,15 @@ Telemetry observes final frame associations and cannot attribute every match to 
 
 ## M12 — Fisheye peripheral descriptor/matcher diagnostic
 
-State: `proposed`
-Revision: 1
+State: `completed`
+Revision: 3
 Depends on: M9, M11
+
+### Rationale and considered solutions
+
+M11 and M9 establish that this is not primarily a keypoint-count problem: in the 90-135 degree bearing band FAST produced 988 local-map projection candidates but only 20 new matches and zero final associations/inliers; AGAST changed that to 991, 30, 2, and 1. Raw fisheye imagery has spatially varying peripheral distortion, so a fixed image-plane ORB/BRIEF patch can be less repeatable/discriminative at the edge. This is a known limitation in fisheye local-feature research; ORB-SLAM3 supports fisheye cameras, but community reports include calibrated fisheye feature scarcity and tracking loss.
+
+The ordered options are: first measure descriptor-stage versus geometry-stage rejection (this M12); then, if descriptor separation is poor, propose a calibrated distortion-aware binary descriptor such as mdBRIEF/FSD-BRIEF while accounting for vocabulary compatibility; if geometric residuals dominate, propose radial uncertainty/residual weighting; if edge-only, compare a fixed overlapping multi-projection ORB front end; use a learned detector/descriptor only as a separate larger redesign because it changes descriptor type, matching, vocabulary/place recognition, dependencies, and runtime. Global rectification is not preferred because it can reduce usable FoV and add resampling artifacts. Sources: https://arxiv.org/abs/1610.07804, https://arxiv.org/abs/2103.00191, https://github.com/UZ-SLAMLab/ORB_SLAM3, https://github.com/UZ-SLAMLab/ORB_SLAM3/issues/101.
 
 ### Deliverable
 
@@ -463,6 +470,29 @@ Build vendor and package, run focused CTests, then perform repeated controlled 1
 ### Risks and out of scope
 
 Do not alter FAST/AGAST selection, descriptor bits, matcher thresholds, keyframe policy, optimizer weights, calibration, or map logic in M12. It is an observation and experiment-design milestone only.
+
+### Closeout
+
+- What: Added observation-only local-map projection-match diagnostics: candidate-window availability, descriptor-comparison count, best and second-best Hamming distance, high-distance and ratio rejection, and pre-optimization acceptance, by DS bearing band. Orientation rejection is `na` because this local projection matcher does not apply an orientation-histogram rejection.
+- Why: M11 and M9 established that peripheral projections rarely become associations; M12 separates missing nearby candidates, descriptor rejection, and later geometric loss.
+- How: ORBmatcher SearchByProjection accepts an optional diagnostic vector without changing thresholds, iteration, assignments, or return value. Tracking supplies it only for DS monocular local-map tracking and emits aggregates at the existing bounded schedule.
+- Where: Vendor commit `51de8fb`: include ORBmatcher.h, src ORBmatcher.cc, include Tracking.h, and src Tracking.cc.
+- Evidence: Vendor build succeeded; six focused CTests passed; colcon build packages-select orbslam3 symlink-install passed. Temporary committed-M7 FAST and AGAST configs replayed at 1x and each publisher reported all 772 frames.
+- Result: FAST b2 (90-135 degrees) had 2,055 sampled projection attempts, 431 candidate windows (21 percent), 546 comparisons, 326 high-distance and 4 ratio rejections, and 70 accepted local matches; just 5 final associations survived and none were inliers. AGAST b2 had 631, 114 (18 percent), 189, 76, 4, 32, 6, and 4. Representative best Hamming distances cluster near or above the existing 100 threshold; the second-best distance is also close, especially for AGAST. The evidence is a two-stage bottleneck: sparse candidate windows first, weak descriptor discrimination second; accepted matches also remain vulnerable to later geometry or pose rejection.
+- Decision: Do not replace ORB descriptors yet. The smallest evidence-led corrective route is a separately approved multi-projection overlapping-perspective ORB front end, which can improve candidate-window coverage and patch shape while retaining 32-byte ORB descriptors, Hamming matching, and the existing vocabulary. A calibrated distortion-aware binary descriptor remains the fallback; a learned descriptor remains a larger redesign.
+- Known limits: FAST logged 1,544 image callbacks although its publisher reported 772 frames, while AGAST logged 768. FAST and AGAST counts are therefore diagnostic, not a controlled performance comparison. Instrumentation does not cover initialization, BoW, relocalization, or all pose-rejection causes.
+
+## M13 — DS multi-projection ORB front-end experiment
+
+State: `proposed`
+Revision: 1
+Depends on: M12
+
+Deliverable: Evaluate an overlapping perspective-tile front end for raw DS monocular input: unproject calibrated DS pixels to rays, render fixed overlapping virtual perspective views, extract ordinary ORB in those views, map keypoints back to raw DS image and bearing coordinates, deduplicate overlaps, and retain the existing ORB descriptor, Hamming matcher, vocabulary, and SLAM back end.
+
+Scope: proposed only. Preserve raw DS coverage, avoid a single global rectification crop, default to the current raw-image extractor, and measure b2 candidate-window, descriptor, association, and inlier survival against M12.
+
+Risks: virtual-view patch scale and orientation, overlap deduplication, raw-coordinate search compatibility, cost, and vocabulary distribution shift. Do not alter calibration, map geometry, matcher thresholds, keyframe policy, residual weighting, or non-DS modes.
 
 ## M6 — Documentation and merge readiness
 
@@ -496,3 +526,6 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M11 | Completed radial tracking-quality telemetry | Final 1x replay shows no surviving 90-135 degree local-map associations; M9 is now evidence-supported | completed |
 | 2026-08-12 | M9 | Completed AGAST detector-only experiment | Minor peripheral association signal, but no demonstrated overall stability improvement; FAST remains default | completed |
 | 2026-08-12 | M12, M6 | Added descriptor/matcher diagnostic and revised merge-readiness dependency | M9 shows a peripheral association bottleneck; measurement must choose the next corrective route before merge readiness | approved for planning only |
+| 2026-08-12 | M12 | Started descriptor/matcher diagnostic and recorded fisheye descriptor discussion | User approved recommendation 1; measure before changing descriptor or tracking behavior | approved for execution |
+| 2026-08-12 | M12 | Completed DS matcher diagnostic | Two-stage peripheral candidate-window and descriptor-quality loss observed; exact A/B comparison limited by unequal callback counts | completed |
+| 2026-08-12 | M13 | Proposed multi-projection ORB front-end experiment | M12 supports a front-end that addresses both local coverage and patch distortion before a descriptor replacement | proposed; execution pending |

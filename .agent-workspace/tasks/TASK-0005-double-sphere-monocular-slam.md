@@ -7,8 +7,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M12
-Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M9 coordination commit: `273a048`
+Current milestone: M13
+Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M12 vendor commit: `51de8fb`; M12 coordination commit pending
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -59,7 +59,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M6. The plan owns state, scope, validation, risks, and revisions.
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M13. The plan owns state, scope, validation, risks, and revisions.
 
 ## Documentation and ADR traceability
 
@@ -93,10 +93,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M8 added a configurable sparse-cell FAST fallback and passed focused vendor tests; its 1x replay published 772 cam0 frames but processed 760, with 299 local-map failures and 8 resets. It did not improve the M7 result, so its YAML override was removed and M9 (AGAST detector-only) is ready for approval.
 - M10 completed: visual-monocular DS frustum and last-frame projection matching now use DS projection-domain validity; focused tests and a controlled replay are recorded. The replay did not improve the M7 stability metrics, and residual weighting remains deferred.
 - M9 added an optional AGAST candidate detector in vendor commit `90015f6`; five focused CTests and the package build passed. Its 1x replay processed 768 of 772 published frames, with 8 maps, 295 local-map failures, and 3 resets. Peripheral associations improved only slightly, so FAST remains the default.
+- M12 vendor commit `51de8fb` adds bounded DS local-map matcher diagnostics. Six focused CTests and the package build passed. Replays show only 18-21 percent of 90-135 degree projections found a candidate window, most compared candidates failed the Hamming threshold, and few accepted matches survived pose optimization; unequal callback counts limit A/B metrics.
 
 ## Next action
 
-M12 descriptor/matcher diagnostic is proposed for discussion only; no implementation or merge is authorized.
+M13 multi-projection ORB front-end experiment is proposed; do not implement or merge without explicit approval.
 
 ## Closure
 
