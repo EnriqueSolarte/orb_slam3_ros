@@ -3,11 +3,11 @@
 ```text
 Record schema: 2
 Task: TASK-0005
-Status: ready
+Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 8
-Current milestone: M9
+Plan revision: 10
+Current milestone: M6
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,7 +42,8 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 3 | M8 | Depends on M8 FAST-coverage evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 4 | M10 | Depends on DS peripheral compatibility evidence 2026-08-12 |
+| M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
 | M9 | Alternative detector experiment (AGAST) | `ready-for-approval` | 1 | M8 | M8 did not improve measured stability 2026-08-12 |
 
@@ -333,6 +334,51 @@ M8 did not provide an adequate measured improvement. If approved, M9 will evalua
 keypoint detector only: AGAST candidates flow through the existing octree,
 orientation, ORB descriptor, vocabulary, and matcher. M9 requires explicit execution approval; it has not executed.
 
+## M10 — DS peripheral visibility compatibility and telemetry
+
+State: `completed`
+Revision: 2
+Depends on: M8
+
+### Deliverable
+
+Permit visual-monocular DS map-point projection when its calibrated DS projection
+is valid even if camera-frame `z` is non-positive. Emit compact radial feature
+telemetry during DS monocular operation to establish centre/periphery coverage.
+
+### Scope and design
+
+Add one shared camera-projection validity helper. Pinhole and Kannala--Brandt
+retain their positive-depth requirement; Double Sphere relies on finite output
+from its existing calibrated projection-domain check. Apply it to the monocular
+frustum and last-frame projection-matching paths. Add a focused regression with
+a valid negative-z DS point and preserve invalid-domain rejection. During DS
+monocular replay, log extracted-keypoint counts in radial image bins at a bounded
+interval.
+
+### Validation and completion condition
+
+Run the focused vendor tests, package build, and the same 1x replay. Record
+radial coverage, processed/published frames, map creations, local-map failures,
+and resets. Completion requires measured evidence, not an assumption that full
+FoV acceptance improves stability.
+
+### Risks and out of scope
+
+Valid projection is not a guarantee of a repeatable descriptor or a good map
+point. M10 does not change detector selection, feature quotas, keyframe policy,
+stereo/RGB-D paths, calibration, or optimizer residual weighting. Bearing-space
+residual weighting and DS sector quotas require M10 telemetry first.
+
+### Closeout
+
+- **What:** Added DS-aware projection-domain visibility to the visual-monocular frustum and last-frame projection matcher, plus bounded bearing-bin telemetry.
+- **Why:** Both paths previously rejected every `z <= 0` point although the calibrated DS model can project part of that region.
+- **How:** `GeometricCamera::projectIfVisible` preserves positive-depth behavior for pinhole/KB and accepts DS only when its existing projection is finite. A focused test covers valid negative-z DS projection, invalid DS domain, and pinhole rejection.
+- **Evidence:** Vendor commit `f068cac`; five focused CTests passed; `colcon build --packages-select orbslam3 --symlink-install` passed. The 1x M7-config replay published 772 frames and mono processed 769; it created 11 maps, reported 298 local-map failures, and reset 8 active maps. The M7 reference processed 772 frames with 8 maps, 296 failures, and 4 resets.
+- **Telemetry:** The new 50-frame bearing samples contain non-central features: frame 350 recorded `0-45=41`, `45-90=1161`, and `90-135=621`; no sample contained a `135-180` feature. This confirms feature coverage through 135 degrees but does not measure match inliers or reprojection residuals.
+- **Result:** The semantic DS visibility correction is verified, but this replay does not demonstrate a stability improvement. Keep residual weighting and DS sector quotas deferred; do not infer peripheral-feature reliability solely from their count.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
@@ -359,3 +405,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M7 | Added post-closeout keyframe-insertion hypothesis | User identified keyframe creation as a possible cause; recorded as unvalidated because M7 has no per-frame insertion-gate telemetry | approved for record only |
 | 2026-08-12 | M7 | Recorded FAST-coverage and AGAST detector decisions | User approved M8 while preserving ORB descriptors; AGAST recorded as conditional M9 | approved |
 | 2026-08-12 | M8, M9 | Completed FAST fallback experiment and promoted detector option to approval-ready | Focused tests passed but replay was not better than M7; AGAST remains unexecuted | M8 completed; M9 execution pending |
+| 2026-08-12 | M10 | Added and started DS peripheral compatibility slice | User observed poor peripheral points; code review confirmed visual-monocular DS z-gated matching | approved for execution |
+| 2026-08-12 | M10 | Completed DS peripheral compatibility experiment | Vendor `f068cac`, focused tests, package build, and controlled replay completed; replay did not improve M7 stability metrics | completed |

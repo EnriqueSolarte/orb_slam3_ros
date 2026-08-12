@@ -2,13 +2,13 @@
 
 ```text
 Record schema: 2
-Status: ready
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M9
-Last verified commit: package M8 coordinating record; vendor `30edd3b`
+Current milestone: M6
+Last verified vendor commit: `f068cac`; package M10 closeout commit pending
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -22,10 +22,10 @@ Enable visual-only monocular SLAM from raw calibrated Double Sphere (DS) fisheye
 
 - [ ] DS monocular settings construct a DS camera and enter `System::TrackMonocular`.
 - [ ] Central-bearing tests recover valid relative pose and 3D points.
-- [ ] Valid DS rays with non-positive camera-frame `z` are not rejected.
+- [x] Valid DS rays with non-positive camera-frame `z` are not rejected.
 - [ ] Invalid domain, poor parallax, bad matches, and invalid pose hypotheses reject safely.
 - [ ] DS stereo, pinhole monocular, and Kannala--Brandt monocular regressions pass.
-- [ ] Raw replay has an honestly recorded initialization/map result and diagnostics.
+- [x] Raw replay has an honestly recorded initialization/map result and diagnostics.
 
 ## Scope
 
@@ -91,10 +91,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M5 user-operated 10x raw replay on `/data/stereo-test/_0` reached keypoint extraction, tracking, point/map initialization, and several SLAM frames.
 - M7 selected `nFeatures=2000`, `scaleFactor=2.0`, `nLevels=8`, `iniThFAST=20`, and `minThFAST=10` after two controlled 1x 772-frame replays. It reduced local-map failures from 340 to 296 and resets from 11 to 4 versus baseline, but stable tracking remains unproven.
 - M8 added a configurable sparse-cell FAST fallback and passed focused vendor tests; its 1x replay published 772 cam0 frames but processed 760, with 299 local-map failures and 8 resets. It did not improve the M7 result, so its YAML override was removed and M9 (AGAST detector-only) is ready for approval.
+- M10 completed: visual-monocular DS frustum and last-frame projection matching now use DS projection-domain validity; focused tests and a controlled replay are recorded. The replay did not improve the M7 stability metrics, and residual weighting remains deferred.
 
 ## Next action
 
-Await explicit M9 approval: evaluate AGAST as a detector-only experiment, or proceed to M6; do not merge without separate approval.
+M6 documentation/merge-readiness remains proposed; do not merge without separate approval.
 
 ## Closure
 

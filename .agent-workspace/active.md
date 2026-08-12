@@ -2,7 +2,7 @@
 
 Protocol version: 2
 Status: active
-Updated: 2026-08-11
+Updated: 2026-08-12
 Project scope: canonical `orb_slam3_ros` repository
 
 ## Repository topology
@@ -17,4 +17,4 @@ Project scope: canonical `orb_slam3_ros` repository
 
 | Task | Status | Owner | Repositories | Parallel-safe |
 | --- | --- | --- | --- | --- |
-| TASK-0005 | ready | Codex | `.`, `third_party/ORB-SLAM3` | no |
+| TASK-0005 | in-progress | Codex | `.`, `third_party/ORB-SLAM3` | no |
