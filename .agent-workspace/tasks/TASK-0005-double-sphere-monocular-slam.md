@@ -2,7 +2,7 @@
 
 ```text
 Record schema: 2
-Status: in-progress
+Status: ready
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
@@ -59,7 +59,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M13. The plan owns state, scope, validation, risks, and revisions.
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M6. The plan owns state, scope, validation, risks, and revisions.
 
 ## Documentation and ADR traceability
 

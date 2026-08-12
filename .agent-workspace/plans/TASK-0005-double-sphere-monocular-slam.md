@@ -506,6 +506,10 @@ Add a focused DS virtual-view extraction test, build vendor and ROS package, the
 
 Virtual-view patch scale and orientation, overlap deduplication, raw-coordinate search compatibility, cost, and vocabulary distribution shift. Do not alter calibration, map geometry, matcher thresholds, keyframe policy, residual weighting, or non-DS modes.
 
+### Closeout
+
+Vendor `0538239` adds opt-in five-view DS reprojection with cached raw-coordinate maps, ordinary ORB, raw-coordinate deduplication, and valid virtual-pyramid-level capping (512 px / scale 2 => 3 levels). CTest: 6/6 passed; ROS package build passed. At 10x replay of `/data/stereo-test/_0` it ran past frame 400 and initialized maps. Steady extraction: raw 15.6130 ms (3 samples) vs M13 15.8359 ms (8): +0.2229 ms, +1.4%. First frame cost: 57.11 vs 28.63 ms for one-time grids. Quality regressed: 1,293--1,400 vs 1,938--1,948 keypoints and 90--135-degree bin frame 50: 124 vs 249; more short maps. Keep disabled; this formulation is not deployment-ready.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
@@ -543,9 +547,3 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M13 | Proposed multi-projection ORB front-end experiment | M12 supports a front-end that addresses both local coverage and patch distortion before a descriptor replacement | proposed; execution pending |
 | 2026-08-12 | M13 | Started opt-in multi-projection ORB experiment | User approved M13 implementation and requested measured computational load | approved for execution |
 | 2026-08-12 | M13 | Completed DS multi-projection ORB experiment | Stable but fewer features and worse peripheral-bin count; measured steady front-end load +1.4%, so default remains raw | completed |
-
-### M13 closeout
-
-Vendor `0538239` adds opt-in five-view DS reprojection with cached raw-coordinate maps, ordinary ORB, raw-coordinate deduplication, and valid virtual-pyramid-level capping (512 px / scale 2 => 3 levels). CTest: 6/6 passed; ROS package build passed. At 10x `/data/stereo-test/_0` replay it ran past frame 400 and initialized maps. Steady extraction: raw 15.6130 ms (3 samples) vs M13 15.8359 ms (8): +0.2229 ms, **+1.4%**. First frame cost: 57.11 vs 28.63 ms for one-time grids. Quality regressed: 1,293--1,400 vs 1,938--1,948 keypoints and 90--135-degree bin frame 50: 124 vs 249; more short maps. Keep disabled; this formulation is not deployment-ready.
-
-| 2026-08-12 | M13 | Completed DS multi-projection ORB experiment | Stable but lower feature/peripheral counts; steady front-end load +1.4% | completed |
