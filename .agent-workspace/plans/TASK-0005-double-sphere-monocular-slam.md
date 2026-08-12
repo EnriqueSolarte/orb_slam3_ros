@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 24
+Plan revision: 25
 Current milestone: M6
 ```
 
@@ -47,7 +47,7 @@ Kalibr as a dependency.
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
 | M15 | Bounded DS local-mapper keyframe admission | `completed` | 2 | M14 | Admit already-qualified DS keyframes while busy only below a fixed queue limit |
-| M16 | DS global-candidate matcher diagnostic | `proposed` | 1 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
+| M16 | DS global-candidate matcher diagnostic | `completed` | 2 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -604,8 +604,8 @@ Focused CTest passed 6/6 and ROS package build passed. In matched M14-hybrid rep
 
 ## M16 — DS global-candidate matcher diagnostic
 
-State: `proposed`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: M12, M14, M15
 
 **Goal.** Determine whether the peripheral failure persists when the local projection search window is removed. This separates candidate-window availability from descriptor discrimination before any descriptor replacement.
@@ -617,3 +617,13 @@ Depends on: M12, M14, M15
 **Validation.** Focused CTests, ROS build, and matched raw/M14-hybrid replay with diagnostics. Measure overhead separately. No production brute-force matching, descriptor replacement, matcher threshold change, or keyframe-policy change.
 
 | 2026-08-12 | M16 | Proposed global-candidate matcher diagnostic | User requested full-FoV brute-force experiment; geometry-labelled diagnostic is needed to make its result interpretable | proposed; execution pending |
+
+### Closeout
+
+Vendor `8f155fc` adds disabled-by-default `ORBmatcher.dsGlobalCandidateDiagnostic`. Every 50th DS-monocular frame, each bin-2 local-map projection is compared against all current-frame descriptors using the existing Hamming/ratio rule; its selected global match is labelled geometric only when within 20 raw pixels of the predicted projection. It never changes frame associations or optimization.
+
+Focused CTest passed 6/6 and ROS package build passed. In matched 10x raw replay: frame 250 had 8 global attempts, best/second means 51.25/55.63, zero ratio accepts and zero geometric labels; frame 300 had 31 attempts, 56.35/60.10, one ratio accept, zero geometric labels. Hybrid frame 250 had 8 attempts, 49.13/54.13, two ratio accepts, zero geometric labels. Global candidates therefore do not recover geometrically valid peripheral correspondences.
+
+Conclusion: local search-window loss is real but not the dominant remaining cause. Even all-FoV nearest neighbours are ambiguous and geometrically wrong. The evidence now supports a descriptor/patch-repeatability intervention ahead of wider search or keyframe policy. Keep diagnostic disabled; do not make brute force production matching.
+
+| 2026-08-12 | M16 | Completed DS global-candidate matcher diagnostic | Full-FoV search produced no geometry-valid bin-2 matches; descriptor/patch discrimination is now leading evidence | completed |
