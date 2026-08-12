@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 6
-Current milestone: M6
+Plan revision: 8
+Current milestone: M9
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,7 +42,9 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 2 | M7 | Depends on tuning evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 3 | M8 | Depends on M8 FAST-coverage evidence 2026-08-12 |
+| M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
+| M9 | Alternative detector experiment (AGAST) | `ready-for-approval` | 1 | M8 | M8 did not improve measured stability 2026-08-12 |
 
 ## M1 — Contract, full-FoV audit, and solver design
 
@@ -250,11 +252,92 @@ must instrument those gates and mapper state before changing insertion policy;
 it must not reinterpret this annotation as evidence that denser keyframes are
 beneficial.
 
+### Post-closeout detector decision (2026-08-12)
+
+M7’s selected ORB profile remains the baseline. The approved next experiment is
+M8: preserve FAST and ORB descriptors, but apply the existing lower FAST
+threshold to cells with fewer than five initial candidates. If M8 does not show
+an adequate controlled replay improvement, M9 may evaluate AGAST as a detector
+only; the existing octree distribution, orientation, ORB descriptor, vocabulary,
+and matcher must remain unchanged.
+
+## M8 — FAST fallback coverage experiment
+
+State: `completed`
+Revision: 1
+Depends on: M7
+
+### Deliverable
+
+Make the existing FAST fallback fill a cell that has too few initial-threshold
+candidates, rather than only a cell with none. Preserve FAST as the detector and
+preserve octree distribution, orientation, ORB descriptor generation, vocabulary,
+matching, DS geometry, and keyframe policy.
+
+### Scope and design
+
+Add an optional `ORBextractor.minCandidatesForFallback` setting. Its default is
+`1`, preserving existing behavior for every existing configuration. The DS
+monocular experiment sets it to a small value (initially `5`): when a 35x35
+extractor cell yields fewer candidates at `iniThFAST`, rerun FAST at `minThFAST`
+and pass those candidates to the unchanged octree selector.
+
+### Validation and completion condition
+
+Add a focused extractor regression proving that the configured fallback produces
+more usable low-contrast candidates while the legacy default remains available.
+Run the focused vendor tests and a controlled 1x raw replay against the M7
+measurements. Complete only if results and limits are recorded; do not claim that
+more candidates improve tracking without the replay evidence.
+
+### Risks and out of scope
+
+The fallback can admit weak corners, increasing compute or mismatches. M8 does
+not change descriptors, detection family, DS calibration, central-bearing
+initialization, mapper/keyframe policy, or replay transport.
+
+### Closeout
+
+- **What:** Added optional `ORBextractor.minCandidatesForFallback`; the default
+  `1` preserves legacy empty-cell fallback, while the M8 candidate value `5`
+  reruns FAST at `minThFAST` for sparse cells.
+- **Why:** Test whether incomplete spatial coverage, rather than descriptor
+  choice, was contributing to the M7 replay instability.
+- **How:** FAST remains the only detector. The lower-threshold candidate set
+  enters the existing octree selector, then the unchanged orientation and ORB
+  descriptor steps. M8 restores the DS YAML to the M7 default after evaluation
+  because the candidate did not improve the measured outcome.
+- **Where:** Vendor commit `30edd3b` changes `ORBextractor`, `Settings`,
+  `Tracking`, and focused tests; the package YAML was used only as the
+  experiment switch and contains no active M8 override.
+- **Evidence:** Focused vendor CTest passed 4/4: DS geometry, central-bearing
+  reconstruction, DS monocular settings, and FAST fallback. The synthetic
+  fallback test produced 203 keypoints versus 148 with legacy behavior and
+  retained 32-byte ORB descriptors. The package built with `colcon build
+  --packages-select orbslam3`. On the 1x raw replay, all 772 cam0 frames were
+  published but `mono` processed 760; it recorded 20 maps, 299 local-map
+  failures, and 8 resets, compared with M7’s 296 failures and 4 resets.
+- **Known limits:** The M8 replay is not frame-for-frame comparable to M7
+  because the subscriber processed 12 fewer frames. It nevertheless supplies
+  no stability improvement and the selected value is not retained. M9 is
+  eligible for approval but has not executed.
+
+
+## M9 — Alternative detector experiment (AGAST)
+
+State: `ready-for-approval`
+Revision: 1
+Depends on: M8
+
+M8 did not provide an adequate measured improvement. If approved, M9 will evaluate AGAST as a
+keypoint detector only: AGAST candidates flow through the existing octree,
+orientation, ORB descriptor, vocabulary, and matcher. M9 requires explicit execution approval; it has not executed.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 2
-Depends on: M7
+Revision: 3
+Depends on: M8
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -274,3 +357,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M7 | Started controlled ORB tuning | User explicitly approved M7 execution | approved |
 | 2026-08-12 | M7 | Completed selected ORB profile | Controlled 772-frame 1x comparison favored `2.0/8/10`; full stable tracking remains unproven | completed |
 | 2026-08-12 | M7 | Added post-closeout keyframe-insertion hypothesis | User identified keyframe creation as a possible cause; recorded as unvalidated because M7 has no per-frame insertion-gate telemetry | approved for record only |
+| 2026-08-12 | M7 | Recorded FAST-coverage and AGAST detector decisions | User approved M8 while preserving ORB descriptors; AGAST recorded as conditional M9 | approved |
+| 2026-08-12 | M8, M9 | Completed FAST fallback experiment and promoted detector option to approval-ready | Focused tests passed but replay was not better than M7; AGAST remains unexecuted | M8 completed; M9 execution pending |

@@ -7,8 +7,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M6
-Last verified commit: package pending M7 coordinating record; vendor `c8e8b36`
+Current milestone: M9
+Last verified commit: package M8 coordinating record; vendor `30edd3b`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -90,10 +90,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M3 vendor commit `c8e8b36` permits DS only for visual monocular/stereo settings; DS geometry, central-bearing initialization, stereo settings, and new monocular-settings CTests passed (4/4).
 - M5 user-operated 10x raw replay on `/data/stereo-test/_0` reached keypoint extraction, tracking, point/map initialization, and several SLAM frames.
 - M7 selected `nFeatures=2000`, `scaleFactor=2.0`, `nLevels=8`, `iniThFAST=20`, and `minThFAST=10` after two controlled 1x 772-frame replays. It reduced local-map failures from 340 to 296 and resets from 11 to 4 versus baseline, but stable tracking remains unproven.
+- M8 added a configurable sparse-cell FAST fallback and passed focused vendor tests; its 1x replay published 772 cam0 frames but processed 760, with 299 local-map failures and 8 resets. It did not improve the M7 result, so its YAML override was removed and M9 (AGAST detector-only) is ready for approval.
 
 ## Next action
 
-Await explicit M6 approval: prepare final documentation, reviewed diffs, and merge-readiness evidence; do not merge without separate approval.
+Await explicit M9 approval: evaluate AGAST as a detector-only experiment, or proceed to M6; do not merge without separate approval.
 
 ## Closure
 
