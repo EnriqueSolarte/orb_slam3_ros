@@ -7,8 +7,8 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M9
-Last verified vendor commits: `44c2581`, `f7a03ed`; M11 coordination commit: `20b3abb`
+Current milestone: M6
+Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; package closeout commit pending
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -92,10 +92,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M7 selected `nFeatures=2000`, `scaleFactor=2.0`, `nLevels=8`, `iniThFAST=20`, and `minThFAST=10` after two controlled 1x 772-frame replays. It reduced local-map failures from 340 to 296 and resets from 11 to 4 versus baseline, but stable tracking remains unproven.
 - M8 added a configurable sparse-cell FAST fallback and passed focused vendor tests; its 1x replay published 772 cam0 frames but processed 760, with 299 local-map failures and 8 resets. It did not improve the M7 result, so its YAML override was removed and M9 (AGAST detector-only) is ready for approval.
 - M10 completed: visual-monocular DS frustum and last-frame projection matching now use DS projection-domain validity; focused tests and a controlled replay are recorded. The replay did not improve the M7 stability metrics, and residual weighting remains deferred.
+- M9 added an optional AGAST candidate detector in vendor commit `90015f6`; five focused CTests and the package build passed. Its 1x replay processed 768 of 772 published frames, with 8 maps, 295 local-map failures, and 3 resets. Peripheral associations improved only slightly, so FAST remains the default.
 
 ## Next action
 
-Await explicit M9 approval to evaluate AGAST as a detector-only experiment; do not merge without separate approval.
+M6 documentation/merge-readiness remains proposed; do not merge without separate approval.
 
 ## Closure
 

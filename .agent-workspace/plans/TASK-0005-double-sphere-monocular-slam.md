@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 12
-Current milestone: M9
+Plan revision: 14
+Current milestone: M6
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,11 +42,11 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 5 | M11 | Depends on DS radial tracking-quality evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 6 | M9, M11 | Depends on detector and radial tracking-quality evidence 2026-08-12 |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
-| M9 | Alternative detector experiment (AGAST) | `ready-for-approval` | 2 | M8 | M11 shows 90-135 degree matching failure 2026-08-12 |
+| M9 | Alternative detector experiment (AGAST) | `completed` | 4 | M8, M11 | Vendor `90015f6`; focused tests and 1x replay recorded 2026-08-12 |
 
 ## M1 — Contract, full-FoV audit, and solver design
 
@@ -327,13 +327,35 @@ initialization, mapper/keyframe policy, or replay transport.
 
 ## M9 — Alternative detector experiment (AGAST)
 
-State: `ready-for-approval`
-Revision: 2
-Depends on: M8
+State: `completed`
+Revision: 4
+Depends on: M8, M11
 
-M8 did not provide an adequate measured improvement. If approved, M9 will evaluate AGAST as a
-keypoint detector only: AGAST candidates flow through the existing octree,
-orientation, ORB descriptor, vocabulary, and matcher. M9 requires explicit execution approval; it has not executed. M11 now provides a specific rationale: 90-135 degree local-map projections rarely produced new matches and produced no final associations, so an alternate detector may be evaluated for repeatability while keeping ORB descriptors and all tracking policy unchanged.
+### Deliverable
+
+Add a YAML-selected AGAST candidate detector to ORBextractor, defaulting to legacy FAST, then evaluate AGAST against the committed M7 profile at 1x.
+
+### Scope and design
+
+Only candidate detection changes. AGAST candidates enter the existing cell fallback, octree distribution, orientation, and ORB descriptor pipeline; vocabulary, matching, tracking, keyframe policy, camera geometry, and M11 telemetry remain unchanged. The setting is ORBextractor.detector: FAST or AGAST; absent or unknown values use FAST for compatibility.
+
+### Validation and completion condition
+
+Add focused extraction and settings tests, build vendor and package, and replay a temporary M7 config with detector AGAST at 1x. Record candidate quality and standard map, failure, and reset metrics versus M7 and M11. Completion requires an honest A-B conclusion, not an improvement.
+
+### Risks and out of scope
+
+AGAST can yield more candidates without improving repeatability. Do not change descriptors, quotas, thresholds, residual weighting, DS visibility, or keyframe logic in M9.
+
+### Closeout
+
+- What: Added ORBextractor candidate-detector selection with FAST as the compatibility default and AGAST OAST 9-16 as the experimental option.
+- Why: M11 found that 90-135 degree DS local-map projections rarely became matches or final inliers.
+- How: YAML ORBextractor.detector accepts FAST or AGAST. Both initial and regular extractors use the selected detector for primary and sparse-cell fallback candidates, then retain the existing octree distribution, orientation, and ORB descriptors.
+- Where: Vendor include ORBextractor.h, include Settings.h, src ORBextractor.cc, src Settings.cc, src Tracking.cc, and test orb_extractor_fallback_test.cpp.
+- Evidence: Vendor commit 90015f6; five focused CTests passed, direct settings loading of the temporary AGAST YAML reported Candidate detector AGAST, and colcon build packages-select orbslam3 symlink-install passed. The 1x replay published 772 frames and mono processed 768, created 8 maps, reported 295 local-map failures and 3 resets.
+- Result: M11 FAST telemetry had 988 sampled 90-135 degree projections, 20 new matches, and no final associations or inliers. M9 AGAST had 991, 30, 2, and 1 respectively. The peripheral signal improved slightly, but overall failures were effectively unchanged versus M7 296 and M11 294, while four frames were not processed. Do not select AGAST as the new default from one run; FAST remains the default.
+- Known limits: AGAST changed candidate locations and initial-map size but this test did not measure descriptor-distance distributions or repeat across recordings. No detector, threshold, quota, keyframe, residual-weighting, camera, or matching policy is claimed improved.
 
 ## M10 — DS peripheral visibility compatibility and telemetry
 
@@ -415,8 +437,8 @@ Telemetry observes final frame associations and cannot attribute every match to 
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 5
-Depends on: M11
+Revision: 6
+Depends on: M9, M11
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -442,3 +464,4 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M10 | Completed DS peripheral compatibility experiment | Vendor `f068cac`, focused tests, package build, and controlled replay completed; replay did not improve M7 stability metrics | completed |
 | 2026-08-12 | M11 | Added and started radial tracking-quality telemetry | User approved measurement before another behavioral change | approved for execution |
 | 2026-08-12 | M11 | Completed radial tracking-quality telemetry | Final 1x replay shows no surviving 90-135 degree local-map associations; M9 is now evidence-supported | completed |
+| 2026-08-12 | M9 | Completed AGAST detector-only experiment | Minor peripheral association signal, but no demonstrated overall stability improvement; FAST remains default | completed |
