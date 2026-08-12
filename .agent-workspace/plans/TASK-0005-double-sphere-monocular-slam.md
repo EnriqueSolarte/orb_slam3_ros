@@ -7,7 +7,7 @@ Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
 Plan revision: 6
-Current milestone: M7
+Current milestone: M6
 ```
 
 Proposed milestones grant no execution authority.
@@ -214,6 +214,29 @@ One reproducible profile is selected using recorded evidence, or the data shows 
 
 A 10x replay is a throughput stress experiment, not a tracking-quality score: dropped frames can result from subscriber backlog. Tune one small parameter combination at a time and do not weaken DS geometry or calibration to improve a metric.
 
+### Closeout
+
+- **What:** Selected the user-proposed ORB profile `nFeatures=2000`,
+  `scaleFactor=2.0`, `nLevels=8`, `iniThFAST=20`, `minThFAST=10` for the
+  calibrated cam0 DS monocular configuration.
+- **Why:** It improved the controlled full-recording outcome over the committed
+  baseline without changing DS calibration, central-bearing geometry, or ROS
+  transport.
+- **How:** Two 1x replays used the same `/data/stereo-test/_0` cam0 stream and
+  `camera_dataset_replay` calibration. The baseline used `1.5/6/7` for
+  scale-factor/levels/min-FAST; the selected profile used `2.0/8/10`.
+- **Where:** `config/monocular/double_sphere_cam0.yaml` in the package
+  repository. Logs were captured under `/tmp/task0005_m7_logs/` and are
+  ephemeral validation evidence, not durable task authority.
+- **Evidence:** Both runs published and `mono` processed all 772 cam0 frames.
+  Baseline: 14 maps, 340 `Fail to track local map` events, 11 active-map resets.
+  Selected profile: 8 maps, 296 local-map failures, 4 resets. The settings test
+  loaded the selected YAML in visual `MONOCULAR` mode; package build had passed
+  in M4.
+- **Known limits:** The selected profile is better only for this calibrated
+  sequence and these measurements. It still has 296 local-map failures and four
+  resets, so it does not establish stable tracking or trajectory accuracy.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
@@ -235,3 +258,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M4 | Completed DS configuration/runbook | Settings loaded the config and package build passed; raw replay deferred to M5 | completed |
 | 2026-08-12 | M5 | Completed limited raw-stream smoke evaluation | User accepted a 10x raw DS run that initialized a map and tracked several frames; full-run metric collection moved to M7 | approved/completed |
 | 2026-08-12 | M7, M6 | Added tuning milestone and revised merge-readiness dependency | User requested a dedicated best-settings milestone; tuning evidence must precede merge readiness | approved for tracking; M7 execution pending |
+| 2026-08-12 | M7 | Started controlled ORB tuning | User explicitly approved M7 execution | approved |
+| 2026-08-12 | M7 | Completed selected ORB profile | Controlled 772-frame 1x comparison favored `2.0/8/10`; full stable tracking remains unproven | completed |

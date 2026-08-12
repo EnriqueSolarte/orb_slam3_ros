@@ -17,12 +17,12 @@ Camera.height: 1200
 Camera.fps: 20
 Camera.RGB: 1
 
-# TASK-0002 dataset-validated ORB tuning for /data/stereo-test/_0.
+# TASK-0005 M7-selected profile, measured on 772 raw cam0 frames at 1x replay.
 ORBextractor.nFeatures: 2000
-ORBextractor.scaleFactor: 1.5
-ORBextractor.nLevels: 6
+ORBextractor.scaleFactor: 2.0
+ORBextractor.nLevels: 8
 ORBextractor.iniThFAST: 20
-ORBextractor.minThFAST: 7
+ORBextractor.minThFAST: 10
 
 Viewer.KeyFrameSize: 0.05
 Viewer.KeyFrameLineWidth: 1.0
