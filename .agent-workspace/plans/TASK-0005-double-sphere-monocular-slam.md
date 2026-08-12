@@ -3,11 +3,11 @@
 ```text
 Record schema: 2
 Task: TASK-0005
-Status: ready
+Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 17
-Current milestone: M13
+Plan revision: 19
+Current milestone: M6
 ```
 
 Proposed milestones grant no execution authority.
@@ -44,7 +44,7 @@ Kalibr as a dependency.
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
 | M6 | Documentation/merge readiness | `proposed` | 7 | M9, M11, M12 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
-| M13 | DS multi-projection ORB front-end experiment | `proposed` | 1 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
+| M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -484,15 +484,27 @@ Do not alter FAST/AGAST selection, descriptor bits, matcher thresholds, keyframe
 
 ## M13 — DS multi-projection ORB front-end experiment
 
-State: `proposed`
-Revision: 1
+State: `completed`
+Revision: 3
+
 Depends on: M12
 
-Deliverable: Evaluate an overlapping perspective-tile front end for raw DS monocular input: unproject calibrated DS pixels to rays, render fixed overlapping virtual perspective views, extract ordinary ORB in those views, map keypoints back to raw DS image and bearing coordinates, deduplicate overlaps, and retain the existing ORB descriptor, Hamming matcher, vocabulary, and SLAM back end.
+### Deliverable
 
-Scope: proposed only. Preserve raw DS coverage, avoid a single global rectification crop, default to the current raw-image extractor, and measure b2 candidate-window, descriptor, association, and inlier survival against M12.
+Evaluate an overlapping perspective-tile front end for raw DS monocular input: unproject calibrated DS pixels to rays, render fixed overlapping virtual perspective views, extract ordinary ORB in those views, map keypoints back to raw DS image and bearing coordinates, deduplicate overlaps, and retain the existing ORB descriptor, Hamming matcher, vocabulary, and SLAM back end.
 
-Risks: virtual-view patch scale and orientation, overlap deduplication, raw-coordinate search compatibility, cost, and vocabulary distribution shift. Do not alter calibration, map geometry, matcher thresholds, keyframe policy, residual weighting, or non-DS modes.
+
+### Scope and implementation
+
+Implement five fixed 100-degree virtual pinhole views (forward, left, right, up, down) at configurable square resolution. Each output pixel is mapped through the calibrated DS projection to raw image coordinates once per image size; each virtual view receives a proportional ORB quota. Keypoints are returned in raw DS pixel coordinates, duplicate raw locations across overlaps are removed, and descriptors remain the ordinary 32-byte ORB output. New YAML keys are opt-in and default disabled. Report raw versus multi-projection front-end wall time every 50 DS monocular frames.
+
+### Validation and completion condition
+
+Add a focused DS virtual-view extraction test, build vendor and ROS package, then run raw and multi-projection temporary committed-M7 configurations at 1x. Record received and published frames, maps, failures, resets, b2 telemetry, and mean or median front-end milliseconds. Completion is an honest compute and stability evaluation, not an improvement requirement.
+
+### Decisions and risks
+
+Virtual-view patch scale and orientation, overlap deduplication, raw-coordinate search compatibility, cost, and vocabulary distribution shift. Do not alter calibration, map geometry, matcher thresholds, keyframe policy, residual weighting, or non-DS modes.
 
 ## M6 — Documentation and merge readiness
 
@@ -529,3 +541,11 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M12 | Started descriptor/matcher diagnostic and recorded fisheye descriptor discussion | User approved recommendation 1; measure before changing descriptor or tracking behavior | approved for execution |
 | 2026-08-12 | M12 | Completed DS matcher diagnostic | Two-stage peripheral candidate-window and descriptor-quality loss observed; exact A/B comparison limited by unequal callback counts | completed |
 | 2026-08-12 | M13 | Proposed multi-projection ORB front-end experiment | M12 supports a front-end that addresses both local coverage and patch distortion before a descriptor replacement | proposed; execution pending |
+| 2026-08-12 | M13 | Started opt-in multi-projection ORB experiment | User approved M13 implementation and requested measured computational load | approved for execution |
+| 2026-08-12 | M13 | Completed DS multi-projection ORB experiment | Stable but fewer features and worse peripheral-bin count; measured steady front-end load +1.4%, so default remains raw | completed |
+
+### M13 closeout
+
+Vendor `0538239` adds opt-in five-view DS reprojection with cached raw-coordinate maps, ordinary ORB, raw-coordinate deduplication, and valid virtual-pyramid-level capping (512 px / scale 2 => 3 levels). CTest: 6/6 passed; ROS package build passed. At 10x `/data/stereo-test/_0` replay it ran past frame 400 and initialized maps. Steady extraction: raw 15.6130 ms (3 samples) vs M13 15.8359 ms (8): +0.2229 ms, **+1.4%**. First frame cost: 57.11 vs 28.63 ms for one-time grids. Quality regressed: 1,293--1,400 vs 1,938--1,948 keypoints and 90--135-degree bin frame 50: 124 vs 249; more short maps. Keep disabled; this formulation is not deployment-ready.
+
+| 2026-08-12 | M13 | Completed DS multi-projection ORB experiment | Stable but lower feature/peripheral counts; steady front-end load +1.4% | completed |

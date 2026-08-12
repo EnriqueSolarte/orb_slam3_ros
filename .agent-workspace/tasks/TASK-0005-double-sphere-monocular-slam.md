@@ -2,13 +2,13 @@
 
 ```text
 Record schema: 2
-Status: ready
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M13
-Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M12 vendor commit: `51de8fb`; M12 coordination commit: `74534d2`
+Current milestone: M6
+Last verified vendor commits: `44c2581`, `f7a03ed`; M9 `90015f6`; M12 `51de8fb`; M13 `0538239`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -97,7 +97,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-M13 multi-projection ORB front-end experiment is proposed; do not implement or merge without explicit approval.
+M13 completed: five-view DS ORB is opt-in and stable but produced fewer peripheral features; measured steady front-end load was +1.4%. M6 remains proposed; no merge is authorized.
 
 ## Closure
 
