@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 25
+Plan revision: 27
 Current milestone: M6
 ```
 
@@ -42,12 +42,13 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 9 | M9, M11, M12, M14, M15, M16 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `ready-for-approval` | 10 | M9, M11, M12, M14, M15, M16, M17 | Descriptor-decision evidence recorded; awaiting explicit merge-readiness execution approval 2026-08-12 |
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
 | M15 | Bounded DS local-mapper keyframe admission | `completed` | 2 | M14 | Admit already-qualified DS keyframes while busy only below a fixed queue limit |
 | M16 | DS global-candidate matcher diagnostic | `completed` | 2 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
+| M17 | DS patch-normalization and alternate-descriptor diagnostic | `completed` | 2 | M16 | Vendor `f427b77`; normalized ORB improves Hamming distance but yields no geometry-valid match; BRISK is weaker |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -627,3 +628,29 @@ Focused CTest passed 6/6 and ROS package build passed. In matched 10x raw replay
 Conclusion: local search-window loss is real but not the dominant remaining cause. Even all-FoV nearest neighbours are ambiguous and geometrically wrong. The evidence now supports a descriptor/patch-repeatability intervention ahead of wider search or keyframe policy. Keep diagnostic disabled; do not make brute force production matching.
 
 | 2026-08-12 | M16 | Completed DS global-candidate matcher diagnostic | Full-FoV search produced no geometry-valid bin-2 matches; descriptor/patch discrimination is now leading evidence | completed |
+
+## M17 — DS patch-normalization and alternate-descriptor diagnostic
+
+State: `completed`
+Revision: 2
+Depends on: M16
+
+**Goal.** Compare two possible repairs for peripheral DS match discrimination: (A) distortion-aware tangent-plane patch normalization while retaining ORB descriptors; (B) an alternate binary descriptor. Neither changes normal SLAM associations, BoW, or mapping.
+
+**Design.** At sampled bin-2 projected map points, build a calibrated tangent-plane 31x31 patch by inverse-projecting perspective pixels through the DS camera, then derive an ORB descriptor on that normalized patch. In parallel derive BRISK binary descriptors on the raw current frame and map-point reference patch, because BRISK provides Hamming descriptors without introducing a learned-model dependency. Compare global best/second Hamming separation and geometry-labelled top match for raw ORB, normalized-patch ORB, and BRISK. Descriptor rows do not enter the ORB vocabulary or production matcher.
+
+**Validation.** Focused build/tests, ROS build, and matched 10x raw replay. Report sample count, accepted ratio matches, geometry-valid labels, and diagnostic cost. A production descriptor migration remains separately approved because it requires vocabulary/relocalization compatibility.
+
+| 2026-08-12 | M17 | Started patch-normalization and alternate descriptor diagnostic | User approved comparison of both alternatives before selecting a production route | approved for execution |
+
+### Closeout
+
+**What and why.** Vendor commit `f427b77` adds an opt-in M17 diagnostic that compares raw ORB, calibrated tangent-plane ORB, and raw-image BRISK for the same sampled 90--135-degree projected map points. M16 established that full-image raw ORB nearest neighbours remain geometrically wrong; this slice tests whether DS patch distortion or the descriptor family is the more plausible cause.
+
+**How and where.** `Frame` retains a shallow grayscale reference and promotes a clone only into keyframes when `ORBmatcher.dsPatchDescriptorDiagnostic: 1` is enabled. `Tracking::SearchLocalPoints()` samples every 50th DS-monocular frame, selects a source observation from the MapPoint, remaps a 65x65 tangent patch through calibrated camera unprojection/projection, computes a 256-bit OpenCV ORB descriptor at its centre, and separately computes BRISK at supplied raw keypoints. Each descriptor family brute-forces all current-frame keypoints; ratio acceptance is labelled geometrically valid only within 20 raw pixels of the map projection. `Frame.{h,cc}`, `KeyFrame.{h,cc}`, `Settings.{h,cc}`, and `Tracking.{h,cc}` are changed in `third_party/ORB-SLAM3`. No descriptor enters BoW, MapPoint state, pose optimization, or normal associations; diagnostic source images are omitted from atlas serialization.
+
+**Evidence.** `git diff --check`; `cmake --build build -j2`; focused `ctest --test-dir build --output-on-failure -R 'double_sphere|settings|projection|feature'` passed 5/5; and `colcon build --packages-select orbslam3 --symlink-install` passed (existing compiler warnings only). A validated temporary-YAML 10x replay published all 772 camera frames. Four sampled frames supplied 12 bin-2 comparisons: raw ORB mean best/second Hamming was 59.8/63.0 with 0 ratio accepts and 0 geometry labels; tangent ORB was 52.4/55.0 with 1 ratio accept and 0 geometry labels; BRISK was 96.7/111.0 with 3 ratio accepts and 0 geometry labels. Tangent-patch plus BRISK work took 14.04 s total, 1.17 s per sampled map point.
+
+**Conclusion and known limits.** Tangent normalization lowers raw Hamming distance materially but does not create a trustworthy full-FoV correspondence in this small, reset-prone replay. BRISK is materially less discriminative here, and its ratio accepts are geometrically false. The current tangent prototype is far too expensive for production and OpenCV ORB is not bit-identical to ORB-SLAM3's extractor. Keep it diagnostic-only; do not migrate descriptors or relax matching thresholds. A future production proposal would need cached normalized descriptors, a compatible vocabulary/relocalization strategy, and broader replay/trajectory evidence.
+
+| 2026-08-12 | M17 | Completed patch-normalization and alternate-descriptor diagnostic | Normalized patches improve descriptor distance but not geometric validity; BRISK is weaker and both are too immature for production | completed |

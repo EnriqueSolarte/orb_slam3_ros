@@ -8,7 +8,7 @@ Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
 Current milestone: M6
-Last verified vendor commits: `44c2581`, `f7a03ed`; M9 `90015f6`; M12 `51de8fb`; M13 `0538239`; M14 `e2c516c`; M15 `3673acf`; M16 `8f155fc`
+Last verified vendor commits: `44c2581`, `f7a03ed`; M9 `90015f6`; M12 `51de8fb`; M13 `0538239`; M14 `e2c516c`; M15 `3673acf`; M16 `8f155fc`; M17 `f427b77`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -94,10 +94,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M10 completed: visual-monocular DS frustum and last-frame projection matching now use DS projection-domain validity; focused tests and a controlled replay are recorded. The replay did not improve the M7 stability metrics, and residual weighting remains deferred.
 - M9 added an optional AGAST candidate detector in vendor commit `90015f6`; five focused CTests and the package build passed. Its 1x replay processed 768 of 772 published frames, with 8 maps, 295 local-map failures, and 3 resets. Peripheral associations improved only slightly, so FAST remains the default.
 - M12 vendor commit `51de8fb` adds bounded DS local-map matcher diagnostics. Six focused CTests and the package build passed. Replays show only 18-21 percent of 90-135 degree projections found a candidate window, most compared candidates failed the Hamming threshold, and few accepted matches survived pose optimization; unequal callback counts limit A/B metrics.
+- M17 vendor commit `f427b77` adds opt-in tangent-patch ORB and BRISK diagnostics. A validated 10x replay yielded 12 bin-2 comparisons: normalized ORB improved mean Hamming best/second distance to 52.4/55.0 from raw 59.8/63.0, but neither it nor BRISK produced a geometry-valid global match; the prototype cost 1.17 s per sampled map point.
 
 ## Next action
 
-M16 completed: full-FoV candidates did not recover a geometrically valid peripheral match. A descriptor/patch-repeatability experiment is now the next evidence-led work; no merge is authorized.
+M6 documentation/merge readiness is ready for explicit execution approval; no merge is authorized.
 
 ## Closure
 
