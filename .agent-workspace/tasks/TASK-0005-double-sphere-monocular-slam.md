@@ -8,7 +8,7 @@ Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
 Current milestone: M13
-Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M12 vendor commit: `51de8fb`; M12 coordination commit pending
+Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M12 vendor commit: `51de8fb`; M12 coordination commit: `74534d2`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
