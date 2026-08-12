@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 21
+Plan revision: 23
 Current milestone: M6
 ```
 
@@ -46,6 +46,7 @@ Kalibr as a dependency.
 | M12 | Fisheye peripheral descriptor/matcher diagnostic | `completed` | 3 | M9, M11 | Vendor `51de8fb`; focused tests, package build, and constrained replay diagnostics recorded 2026-08-12 |
 | M13 | DS multi-projection ORB front-end experiment | `completed` | 3 | M12 | Address peripheral candidate-window and patch-distortion loss while retaining ORB descriptors 2026-08-12 |
 | M14 | Hybrid peripheral DS ORB and keyframe-gate telemetry | `completed` | 2 | M12, M13 | Preserve raw central ORB; add peripheral evidence and measure insertion gates |
+| M15 | Bounded DS local-mapper keyframe admission | `completed` | 2 | M14 | Admit already-qualified DS keyframes while busy only below a fixed queue limit |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -577,3 +578,25 @@ Deliverable: opt-in raw ORB plus additive 45--135-degree virtual-view ORB featur
 | Date | Milestone | Change | Reason | Approval |
 | --- | --- | --- | --- | --- |
 | 2026-08-12 | M14 | Completed hybrid peripheral ORB and keyframe-gate experiment | Peripheral coverage +36.7% but front-end cost +180.6%; local-mapper availability, not keyframe threshold, often blocks insertion | completed |
+
+## M15 — Bounded DS local-mapper keyframe admission
+
+State: `completed`
+Revision: 2
+Depends on: M14
+
+**Goal.** Test whether mapper backpressure, rather than keyframe visual criteria, prevents necessary DS-monocular keyframes.
+
+**Design.** A disabled-by-default `LocalMapping.dsMonocularBusyQueueLimit` YAML key enables only DS visual-monocular admission while the mapper is busy. The normal visual-quality condition (`c2`) and frame spacing (`MinFrames` or `MaxFrames`) remain mandatory. When the mapper is busy and those conditions are satisfied, interrupt BA and return true only if the queue depth is strictly below the configured limit (benchmark 2). All other sensors and the default zero limit retain current behavior. Log queue depth, mapper idleness, BA-interrupt/admit/reject outcome every 50 frames.
+
+**Risks/out of scope.** Queueing may increase mapper latency or map churn. Do not alter feature extraction, descriptors, calibration, matching thresholds, BA algorithm, or unconditional keyframe rate.
+
+**Validation.** Focused CTests, ROS build, matched M14-hybrid baseline versus M15 replay; compare inserts, queue bound, maps/resets, tracking failures, and timing. Completion is a measured bounded-policy decision, not an assumed improvement.
+
+### Closeout
+
+Vendor `3673acf` adds disabled-by-default `LocalMapping.dsMonocularBusyQueueLimit`. For DS visual monocular only, after normal `c2` quality and MinFrames/MaxFrames spacing are met, a busy mapper receives a BA interrupt and admission only when the queue is below the configured limit. Replay used limit 2. Existing behavior is unchanged at limit 0 and for all other sensors.
+
+Focused CTest passed 6/6 and ROS package build passed. In matched M14-hybrid replay, three busy-mapper admissions occurred (frames 100, 150, 200); observed sampled queue high-water was 0, within the bound. Map creations increased from 4 (M14) to 5 (M15), with no demonstrated stability gain. The bound prevented unbounded queuing but did not solve map churn. Keep disabled; local-mapper busy was a contributing gate, not the root cause.
+
+| 2026-08-12 | M15 | Completed bounded local-mapper admission experiment | Three bounded busy admissions, queue stayed within limit, but map churn increased (5 vs 4); keep disabled | completed |
