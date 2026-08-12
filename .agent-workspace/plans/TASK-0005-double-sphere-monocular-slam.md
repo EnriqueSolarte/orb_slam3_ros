@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 14
-Current milestone: M6
+Plan revision: 15
+Current milestone: M12
 ```
 
 Proposed milestones grant no execution authority.
@@ -42,7 +42,8 @@ Kalibr as a dependency.
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
-| M6 | Documentation/merge readiness | `proposed` | 6 | M9, M11 | Depends on detector and radial tracking-quality evidence 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 7 | M9, M11, M12 | Depends on detector, radial-quality, and descriptor-decision evidence 2026-08-12 |
+| M12 | Fisheye peripheral descriptor/matcher diagnostic | `proposed` | 1 | M9, M11 | Measure the descriptor-stage bottleneck before choosing a corrective approach 2026-08-12 |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -434,11 +435,40 @@ Telemetry observes final frame associations and cannot attribute every match to 
 - Result: Across emitted samples, 0-45 degrees had 3867 projected candidates, 790 new matches, 1014 associations, 755 inliers, and 259 outliers; 45-90 had 3523, 583, 356, 292, and 64. The 90-135 band had 988 candidates but only 20 new matches and zero final associations or inliers; 135-180 had none. It is therefore a peripheral repeatability and matching bottleneck before residual weighting. Keyframe requests were true during loss episodes but no keyframe was created while tracking was failed.
 - Known limits: Measurements sample final local-map state and do not assign descriptor distance or optimizer residual to a rejected tentative match. Replay counts vary slightly across runs, so these are diagnostic evidence rather than a new stability claim. M9 is the evidence-supported next detector-only experiment; DS sector quotas or residual weighting remain deferred.
 
+## M12 — Fisheye peripheral descriptor/matcher diagnostic
+
+State: `proposed`
+Revision: 1
+Depends on: M9, M11
+
+### Deliverable
+
+Measure the cause of the 90-135 degree association loss and produce an evidence-based decision between retaining ORB, using distortion-aware binary descriptors, rectified/multi-projection ORB, or a learned detector/descriptor. No tracking behavior changes.
+
+### Scope and design
+
+Add bounded, DS-monocular diagnostic telemetry for candidate-to-match progression by bearing band: attempted descriptor comparisons, best and second-best Hamming distances, ratio-test and orientation rejection counts, accepted matches, and final pose inliers. Correlate matched map-point reprojection residuals with band. Evaluate the committed M7 FAST baseline and the M9 AGAST option using identical temporary configs and repeat runs where possible.
+
+### Decision gates
+
+- If peripheral candidates have substantially worse best/second-best distance separation or ratio-test survival, evaluate a distortion-aware binary descriptor first.
+- If descriptor separation is comparable but geometric residuals or pose outliers dominate, investigate calibrated residual weighting/uncertainty rather than changing descriptors.
+- If both are poor only at the image edge, compare a fixed full-FoV rectified or multi-projection front end before a learned replacement.
+- A learned detector/descriptor is a separate, larger proposal because it changes descriptor type, matching, vocabulary/place recognition, dependencies, and likely runtime.
+
+### Validation and completion condition
+
+Build vendor and package, run focused CTests, then perform repeated controlled 1x replays. Completion is a documented decision with confidence limits, not an improvement.
+
+### Risks and out of scope
+
+Do not alter FAST/AGAST selection, descriptor bits, matcher thresholds, keyframe policy, optimizer weights, calibration, or map logic in M12. It is an observation and experiment-design milestone only.
+
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 6
-Depends on: M9, M11
+Revision: 7
+Depends on: M9, M11, M12
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -465,3 +495,4 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M11 | Added and started radial tracking-quality telemetry | User approved measurement before another behavioral change | approved for execution |
 | 2026-08-12 | M11 | Completed radial tracking-quality telemetry | Final 1x replay shows no surviving 90-135 degree local-map associations; M9 is now evidence-supported | completed |
 | 2026-08-12 | M9 | Completed AGAST detector-only experiment | Minor peripheral association signal, but no demonstrated overall stability improvement; FAST remains default | completed |
+| 2026-08-12 | M12, M6 | Added descriptor/matcher diagnostic and revised merge-readiness dependency | M9 shows a peripheral association bottleneck; measurement must choose the next corrective route before merge readiness | approved for planning only |

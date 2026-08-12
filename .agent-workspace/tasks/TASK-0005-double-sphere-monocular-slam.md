@@ -7,7 +7,7 @@ Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M6
+Current milestone: M12
 Last verified vendor commits: `44c2581`, `f7a03ed`; M9 vendor commit: `90015f6`; M9 coordination commit: `273a048`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
@@ -96,7 +96,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Next action
 
-M6 documentation/merge-readiness remains proposed; do not merge without separate approval.
+M12 descriptor/matcher diagnostic is proposed for discussion only; no implementation or merge is authorized.
 
 ## Closure
 
