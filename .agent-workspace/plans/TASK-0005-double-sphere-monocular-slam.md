@@ -6,8 +6,8 @@ Task: TASK-0005
 Status: ready
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 5
-Current milestone: M5
+Plan revision: 6
+Current milestone: M7
 ```
 
 Proposed milestones grant no execution authority.
@@ -41,8 +41,8 @@ Kalibr as a dependency.
 | M2 | Central-bearing DS two-view reconstruction | `completed` | 2 | M1 | Vendor commits `147486a`, `3102405`; CTests passed 2026-08-11 |
 | M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
 | M4 | ROS configuration/raw-stream operation | `completed` | 1 | M3 | Package config/runbook and build passed 2026-08-12 |
-| M5 | Replay evaluation/full-FoV compatibility audit | `proposed` | 1 | M3, M4 | Created 2026-08-11 |
-| M6 | Documentation/merge readiness | `proposed` | 1 | M5 | Created 2026-08-11 |
+| M5 | Replay evaluation/full-FoV compatibility audit | `completed` | 2 | M3, M4 | User-observed raw smoke run accepted 2026-08-12 |
+| M6 | Documentation/merge readiness | `proposed` | 2 | M7 | Depends on tuning evidence 2026-08-12 |
 
 ## M1 — Contract, full-FoV audit, and solver design
 
@@ -173,19 +173,52 @@ Depends on: M3
 Deliverable: minimal DS YAML and reproducible current `mono` invocation on raw calibrated images. Add ROS code only if the current transport proves inadequate.
 
 ## M5 — Replay evaluation and full-FoV compatibility audit
-
-State: `proposed`
-Revision: 1
+State: `completed`
+Revision: 2
 Depends on: M3, M4
 
-Record initialization attempts, matches, bearing inliers, triangulated points, map creation, tracking losses, and timing. Repair only identified downstream pinhole assumptions with focused regression tests.
+Recorded the user-observed limited raw-stream smoke result. Full-recording measurement and profile selection are explicitly continued by M7.
+
+### Closeout
+
+- **What:** User-operated raw DS monocular smoke replay reached feature extraction, tracking, two-view initialization, map creation, and several subsequent SLAM frames.
+- **Why:** This verifies that M2--M4 connect on the calibrated dataset rather than only in synthetic/unit tests.
+- **How:** `mono` used `double_sphere_cam0.yaml` with `/cam_2/image_raw` remapped from `camera_dataset_replay`; replay ran at `playback_rate:=10.0`.
+- **Where:** Runtime evidence is user-reported for the package `mono` executable and `/data/stereo-test/_0` cam0 stream; no source was changed.
+- **Evidence:** User observed keypoint extraction, tracked/initialized points, map initialization, and short-run SLAM continuation on 2026-08-12.
+- **Known limits:** The 10x replay did not process all frames after an uncommitted ORB tuning experiment. Frame counts, loss/reset diagnostics, and a controlled 1x result were not collected; M7 owns selection of a tuned profile.
+
+## M7 — Evidence-driven DS monocular ORB tuning
+
+State: `ready-for-approval`
+Revision: 1
+Depends on: M5
+
+### Deliverable
+
+A checked-in DS monocular ORB extractor profile selected from reproducible full-recording experiments, with its measurements and limitations documented.
+
+### Scope
+
+Evaluate `ORBextractor.nFeatures`, `scaleFactor`, `nLevels`, `iniThFAST`, and `minThFAST` against the calibrated raw cam0 stream. Preserve DS calibration, central-bearing geometry, ROS transport, and all unrelated settings.
+
+### Validation
+
+Run controlled 1x replays for the baseline and each candidate. Record published/processed frames, map creations/resets, tracking-loss events, initialization result, and effective processing rate. Verify the selected YAML loads and the package builds.
+
+### Completion condition
+
+One reproducible profile is selected using recorded evidence, or the data shows no candidate meets the stated full-recording criterion and that limitation is recorded honestly.
+
+### Decisions and risks
+
+A 10x replay is a throughput stress experiment, not a tracking-quality score: dropped frames can result from subscriber backlog. Tune one small parameter combination at a time and do not weaken DS geometry or calibration to improve a metric.
 
 ## M6 — Documentation and merge readiness
 
 State: `proposed`
-Revision: 1
-Depends on: M5
-
+Revision: 2
+Depends on: M7
 Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package validation. Integration remains separately approval-gated.
 
 ## Plan change log
@@ -200,3 +233,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-12 | M3 | Completed DS visual-monocular settings | User approved M3; vendor commit `c8e8b36` and four focused CTests passed | completed |
 | 2026-08-12 | M4 | Started configuration/runbook slice | User approved M4; existing `mono` transport will be reused by topic remap | approved |
 | 2026-08-12 | M4 | Completed DS configuration/runbook | Settings loaded the config and package build passed; raw replay deferred to M5 | completed |
+| 2026-08-12 | M5 | Completed limited raw-stream smoke evaluation | User accepted a 10x raw DS run that initialized a map and tracked several frames; full-run metric collection moved to M7 | approved/completed |
+| 2026-08-12 | M7, M6 | Added tuning milestone and revised merge-readiness dependency | User requested a dedicated best-settings milestone; tuning evidence must precede merge readiness | approved for tracking; M7 execution pending |
