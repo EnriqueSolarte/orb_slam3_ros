@@ -2,13 +2,13 @@
 
 ```text
 Record schema: 2
-Status: ready
+Status: in-progress
 Owner: Codex
 Parallel-safe: no
 Parallel approval: not-required
 Plan source: `.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`
-Current milestone: M3
-Last verified commit: package pending coordinating record; vendor `3102405`
+Current milestone: M4
+Last verified commit: package pending M3 coordinating record; vendor `c8e8b36`
 Definition approval: approved; M2 execution approved 2026-08-11
 Parent task: none
 Parent milestone: none
@@ -59,7 +59,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 
 ## Plan
 
-`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M2. The plan owns state, scope, validation, risks, and revisions.
+`.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md`; current milestone M4. The plan owns state, scope, validation, risks, and revisions.
 
 ## Documentation and ADR traceability
 
@@ -85,10 +85,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
   call paths inspected; `git diff --check` passed for the M1 start contract at
   package commit `40ea51a`.
 - M2 vendor implementation committed at `147486a` and focused pose-validation test committed at `3102405`; focused central-bearing and existing DS geometry CTests passed.
+- M3 vendor commit `c8e8b36` permits DS only for visual monocular/stereo settings; DS geometry, central-bearing initialization, stereo settings, and new monocular-settings CTests passed (4/4).
 
 ## Next action
 
-Await explicit M3 approval: permit Double Sphere settings only for visual monocular mode and run its recorded regressions.
+Complete approved M4: record the raw-calibrated DS YAML, existing `mono` invocation, and package-build evidence.
 
 ## Closure
 

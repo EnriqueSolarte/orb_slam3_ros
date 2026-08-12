@@ -3,11 +3,11 @@
 ```text
 Record schema: 2
 Task: TASK-0005
-Status: ready
+Status: in-progress
 Owner: Codex
 Dependencies: TASK-0002 integrated
 Plan revision: 5
-Current milestone: M3
+Current milestone: M4
 ```
 
 Proposed milestones grant no execution authority.
@@ -39,8 +39,8 @@ Kalibr as a dependency.
 | --- | --- | --- | --- | --- | --- |
 | M1 | Contract, full-FoV audit, solver design | `completed` | 3 | TASK-0002 | Audit accepted 2026-08-11 |
 | M2 | Central-bearing DS two-view reconstruction | `completed` | 2 | M1 | Vendor commits `147486a`, `3102405`; CTests passed 2026-08-11 |
-| M3 | DS monocular settings/core integration | `proposed` | 1 | M2 | Created 2026-08-11 |
-| M4 | ROS configuration/raw-stream operation | `proposed` | 1 | M3 | Created 2026-08-11 |
+| M3 | DS monocular settings/core integration | `completed` | 1 | M2 | Vendor commit `c8e8b36`; 4 focused CTests passed 2026-08-12 |
+| M4 | ROS configuration/raw-stream operation | `in-progress` | 1 | M3 | User approved execution 2026-08-12 |
 | M5 | Replay evaluation/full-FoV compatibility audit | `proposed` | 1 | M3, M4 | Created 2026-08-11 |
 | M6 | Documentation/merge readiness | `proposed` | 1 | M5 | Created 2026-08-11 |
 
@@ -197,3 +197,5 @@ Deliverable: runbook, limitations, evidence, reviewed diffs, and vendor/package 
 | 2026-08-11 | M1 | Revision 3 starts M1 and records its Kalibr/central-bearing software-design contract | User approved branch creation, commit, and M1 start | approved |
 | 2026-08-11 | M1, M2 | Revision 4 closes M1 and defines M2 class/API/algorithm/test contract | User accepted M1 audit and requested Docker-based continuation | approved for M1 closeout; M2 execution pending |
 | 2026-08-11 | M2 | Completed central-bearing initializer | User-approved M2 implementation validated in vendor commits `147486a` and `3102405` | completed |
+| 2026-08-12 | M3 | Completed DS visual-monocular settings | User approved M3; vendor commit `c8e8b36` and four focused CTests passed | completed |
+| 2026-08-12 | M4 | Started configuration/runbook slice | User approved M4; existing `mono` transport will be reused by topic remap | approved |
