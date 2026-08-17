@@ -96,6 +96,7 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M12 vendor commit `51de8fb` adds bounded DS local-map matcher diagnostics. Six focused CTests and the package build passed. Replays show only 18-21 percent of 90-135 degree projections found a candidate window, most compared candidates failed the Hamming threshold, and few accepted matches survived pose optimization; unequal callback counts limit A/B metrics.
 - M17 vendor commit `f427b77` adds opt-in tangent-patch ORB and BRISK diagnostics. A validated 10x replay yielded 12 bin-2 comparisons: normalized ORB improved mean Hamming best/second distance to 52.4/55.0 from raw 59.8/63.0, but neither it nor BRISK produced a geometry-valid global match; the prototype cost 1.17 s per sampled map point.
 - M18 documents the selected M7 profile, executable raw-DS monocular run command, evidence-linked limitations, and likely failures in `README.md` and the detailed runbook.
+- M19 adds `scripts/run_ds_monocular_replay.sh`, a process-group-supervised paired replay runner. It stops replay when SLAM exits and stops SLAM (including its descendants) when replay exits or the runner receives `Ctrl-C`; a mocked normal-completion test verified no surviving launcher descendant.
 
 ## Next action
 

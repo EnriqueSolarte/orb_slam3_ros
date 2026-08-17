@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: completed-unmerged
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 30
+Plan revision: 32
 Current milestone: none
 ```
 
@@ -50,6 +50,7 @@ Kalibr as a dependency.
 | M16 | DS global-candidate matcher diagnostic | `completed` | 2 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
 | M17 | DS patch-normalization and alternate-descriptor diagnostic | `completed` | 2 | M16 | Vendor `f427b77`; normalized ORB improves Hamming distance but yields no geometry-valid match; BRISK is weaker |
 | M18 | README DS monocular operational guide | `completed` | 2 | M6, M17 | README/how-to now identify the M7 profile, limitations, and final evidence reference |
+| M19 | Supervised DS replay process cleanup | `completed` | 2 | M18 | Runner isolates process groups; mocked replay completion proved peer cleanup |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -742,3 +743,45 @@ Depends on: M6, M17
 **Known limits.** This is the best measured profile only for the calibrated cam0 sequence. It does not establish stable tracking, trajectory accuracy, or portability to another camera. The user-local modified `config/monocular/double_sphere_cam0.yaml` remains uncommitted and is deliberately excluded.
 
 | 2026-08-17 | M18 | Completed README DS monocular operational guide | User requested reliable configuration, usage, evidence-linked limitations, and likely failures | completed |
+
+
+## M19 — Supervised DS replay process cleanup
+
+State: `completed`
+Revision: 2
+Depends on: M18
+
+**Goal.** Provide the supported raw-DS replay path with ownership of both the
+SLAM and dataset-replay processes, so interruption or early termination cannot
+leave `mono` reparented to PID 1.
+
+### Closeout
+
+**What and why.** Added `scripts/run_ds_monocular_replay.sh` and made it the
+recommended paired-replay command in the README and DS runbook. Separate
+manual `ros2 run` invocations had no shared parent: an interrupted launcher
+could leave the `mono` node orphaned even though replay or the terminal had
+ended.
+
+**How and where.** The runner starts `orbslam3 mono` and
+`camera_dataset_replay replay_camera` with `setsid`, making each PID a private
+process-group leader. It observes both groups, stops the peer when either
+exits, and escalates group cleanup from `INT` to `TERM` to `KILL` only if
+needed. It signals only the groups it created, so unrelated ROS nodes are not
+touched. The standard dataset paths are defaults; command-line arguments retain
+per-dataset calibration, topic, settings, and playback-rate control.
+
+**Evidence.** `bash -n scripts/run_ds_monocular_replay.sh` and
+`git diff --check` passed. An isolated mocked `ros2` test ran a persistent
+mock SLAM process and a successful mock replay; replay returned status 0, the
+runner stopped the SLAM group, and final process inspection found no real
+`mono` or `replay_camera` process. The test also exposed and corrected the
+normal replay exit-status handling.
+
+**Known limits.** This prevents orphans when users launch the pair through the
+new runner. It cannot retroactively manage separately launched manual `ros2 run
+orbslam3 mono` commands after their original terminal has disappeared. No
+vendor SLAM source, calibration, or selected M7 parameters changed; the
+user-local YAML edit remains excluded.
+
+| 2026-08-17 | M19 | Completed supervised DS replay cleanup | User reported residual orphaned `mono` processes after paired replay | completed |

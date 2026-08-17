@@ -77,8 +77,21 @@ calibration and raw image dimensions must match exactly; the YAML, not
 
 ### Run
 
-After building and sourcing the overlay, run the existing `mono` executable and
-remap its relative `camera` subscription to the selected calibrated raw stream:
+For dataset replay, run the supervised launcher from the package directory. It creates separate process groups for SLAM and `camera_dataset_replay`, then stops the peer (including ROS descendants) when either program exits or when you press `Ctrl-C`:
+
+```bash
+cd /workspace/orbslam3_ros_ws/src/orb_slam3_ros
+./scripts/run_ds_monocular_replay.sh \
+  /data/stereo-test/_0 \
+  /data/stereo-test/_0-camchain.yaml \
+  config/monocular/double_sphere_cam0.yaml \
+  /cam_2/image_raw \
+  1.0
+```
+
+Those are the default arguments for the standard dataset. Run it inside the configured ROS/Docker environment after `scripts/build.sh`.
+
+For a live camera (or when replay is managed separately), run the existing `mono` executable and remap its relative `camera` subscription to the selected calibrated raw stream:
 
 ```bash
 source /workspace/orbslam3_ros_ws/install/setup.bash

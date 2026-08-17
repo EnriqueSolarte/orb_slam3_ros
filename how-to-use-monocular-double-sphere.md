@@ -19,6 +19,20 @@ camera, and generate/maintain a settings file with that camera's own DS values.
 
 ## Run
 
+For an automatically supervised paired replay, use the package runner. It starts SLAM and `camera_dataset_replay` in separate process groups and stops the complete job when either one exits or when you press `Ctrl-C`:
+
+```bash
+cd /workspace/orbslam3_ros_ws/src/orb_slam3_ros
+./scripts/run_ds_monocular_replay.sh \
+  /data/stereo-test/_0 \
+  /data/stereo-test/_0-camchain.yaml \
+  config/monocular/double_sphere_cam0.yaml \
+  /cam_2/image_raw \
+  1.0
+```
+
+The command uses those same paths as defaults, so `./scripts/run_ds_monocular_replay.sh` is sufficient for the standard dataset. It must run in the configured ROS/Docker environment after `scripts/build.sh`. This runner is the supported way to avoid orphaned processes; manually launching the two commands below requires stopping both yourself.
+
 Inside the configured ROS/Docker development environment, source the workspace
 and run the existing monocular node with the ORB vocabulary and DS settings:
 
