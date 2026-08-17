@@ -38,6 +38,86 @@ Build the mounted dependencies and ROS overlay:
 The script builds Pangolin, ORB-SLAM3 and its third-party libraries from
 `third_party/`, then creates the workspace overlay at `install/`.
 
+## Raw Double Sphere fisheye monocular (evidence-backed profile)
+
+The package supports visual-only monocular SLAM directly from a calibrated raw
+Double Sphere (DS) image stream. It does **not** rectify, crop, or convert the
+stream to a virtual pinhole image. Use this profile as the most reliable
+configuration demonstrated for the calibrated cam0 sequence; it is a reference
+setting, not a guarantee of stable tracking on another camera, calibration, or
+scene.
+
+### Settings
+
+Start with a DS-monocular YAML containing the correct `Camera1.xi`,
+`Camera1.alpha`, `Camera1.fx`, `Camera1.fy`, `Camera1.cx`, `Camera1.cy`, image
+dimensions, and colour order for the selected raw camera. For the ORB settings,
+use the profile below. These values were selected in controlled 1x replay of
+772 calibrated frames; the committed example is
+[`config/monocular/double_sphere_cam0.yaml`](config/monocular/double_sphere_cam0.yaml).
+
+```yaml
+Camera.type: "DoubleSphere"
+ORBextractor.nFeatures: 2000
+ORBextractor.scaleFactor: 2.0
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 10
+ORBextractor.detector: "FAST"
+ORBextractor.multiProjection: 0
+ORBextractor.minCandidatesForFallback: 1
+LocalMapping.dsMonocularBusyQueueLimit: 0
+ORBmatcher.dsGlobalCandidateDiagnostic: 0
+ORBmatcher.dsPatchDescriptorDiagnostic: 0
+```
+
+Do not copy the camera intrinsics from the example to another camera. DS
+calibration and raw image dimensions must match exactly; the YAML, not
+`CameraInfo`, is the authority for DS `xi` and `alpha`.
+
+### Run
+
+After building and sourcing the overlay, run the existing `mono` executable and
+remap its relative `camera` subscription to the selected calibrated raw stream:
+
+```bash
+source /workspace/orbslam3_ros_ws/install/setup.bash
+ros2 run orbslam3 mono \
+  /workspace/orbslam3_ros_ws/src/orb_slam3_ros/third_party/ORB-SLAM3/Vocabulary/ORBvoc.txt \
+  /workspace/orbslam3_ros_ws/src/orb_slam3_ros/config/monocular/double_sphere_cam0.yaml \
+  --ros-args -r camera:=/cam_2/image_raw
+```
+
+For tracking-quality evaluation, replay at `playback_rate:=1.0`. A 10x replay
+is useful to stress throughput, but dropped/backlogged frames make it unsuitable
+for comparing tracking quality. The detailed topic/calibration runbook is
+[Raw Double Sphere monocular SLAM](how-to-use-monocular-double-sphere.md).
+
+### Limitations and likely failures
+
+- This is visual-only monocular SLAM. Scale is unobservable, and initialization
+  can fail on pure rotation, weak parallax, poor texture, or incorrect matches.
+- The selected profile improved the tested sequence from 340 to 296
+  local-map tracking failures and from 11 to 4 active-map resets. It did not
+  demonstrate stable full-recording tracking or trajectory accuracy.
+- Peripheral observations (roughly 90--135 degrees) remain the primary risk.
+  Increasing keypoints, FAST fallback, AGAST, hybrid multi-projection features,
+  busy local-mapper admission, and global raw-ORB search did not establish a
+  reliable fix.
+- Keep multi-projection disabled: the hybrid experiment increased peripheral
+  features by 36.7 percent but increased front-end cost by 180.6 percent without
+  demonstrating improved map stability.
+- Keep the patch/BRISK diagnostic disabled. Tangent-plane ORB improved Hamming
+  distance, but produced no geometry-valid peripheral match; BRISK was weaker,
+  and the prototype cost about 1.17 seconds per sampled map point.
+- A calibration mismatch, peripheral reprojection error, motion blur, or weak
+  peripheral texture can still cause short maps, local-map tracking failures,
+  and active-map resets.
+
+The evidence and decisions behind this profile are recorded in the permanent
+[TASK-0005 final evidence summary](.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md#final-evidence-summary-and-operating-decision),
+including M7 tuning, M8--M17 experiments, measurements, and deferred follow-up.
+
 ### Generate Double Sphere stereo settings from Kalibr
 
 This converter is delivered by TASK-0002.

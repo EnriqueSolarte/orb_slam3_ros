@@ -95,10 +95,11 @@ Not parallel-safe: package/vendor changes are coupled in the canonical checkout.
 - M9 added an optional AGAST candidate detector in vendor commit `90015f6`; five focused CTests and the package build passed. Its 1x replay processed 768 of 772 published frames, with 8 maps, 295 local-map failures, and 3 resets. Peripheral associations improved only slightly, so FAST remains the default.
 - M12 vendor commit `51de8fb` adds bounded DS local-map matcher diagnostics. Six focused CTests and the package build passed. Replays show only 18-21 percent of 90-135 degree projections found a candidate window, most compared candidates failed the Hamming threshold, and few accepted matches survived pose optimization; unequal callback counts limit A/B metrics.
 - M17 vendor commit `f427b77` adds opt-in tangent-patch ORB and BRISK diagnostics. A validated 10x replay yielded 12 bin-2 comparisons: normalized ORB improved mean Hamming best/second distance to 52.4/55.0 from raw 59.8/63.0, but neither it nor BRISK produced a geometry-valid global match; the prototype cost 1.17 s per sampled map point.
+- M18 documents the selected M7 profile, executable raw-DS monocular run command, evidence-linked limitations, and likely failures in `README.md` and the detailed runbook.
 
 ## Next action
 
-TASK-0005 implementation and evidence documentation are complete on the task branches. Integration into `dev`/`master`, archive, tag, push, and post-merge validation remain explicitly unapproved.
+TASK-0005 documentation is complete on the task branches. Integration into `dev`/`master`, archive, tag, push, and post-merge validation remain explicitly unapproved.
 
 ## Closure
 

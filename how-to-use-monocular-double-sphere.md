@@ -34,9 +34,13 @@ raw calibrated image stream without adding a second transport path. It does not
 subscribe to `CameraInfo`, because DS `xi` and `alpha` are not represented by
 that ROS message and the YAML is the calibration authority.
 
-## Current limits
+## Evidence-backed limits
 
-This configuration proves settings construction and invocation only. It does
-not yet claim a successful raw replay, map creation, stable tracking, or
-full-field-of-view runtime compatibility; those measurements and any
-proof-required downstream corrections belong to TASK-0005 M5.
+The M7 raw-ORB profile is the most reliable configuration measured on this
+calibrated cam0 sequence: a controlled 1x replay reduced local-map failures
+from 340 to 296 and active-map resets from 11 to 4. It does not establish
+stable full-recording tracking or trajectory accuracy, especially in the
+90--135-degree peripheral region. For the selected settings, known failure
+modes, and the M7--M17 evidence behind them, see the
+[README DS monocular guide](README.md#raw-double-sphere-fisheye-monocular-evidence-backed-profile)
+and the [TASK-0005 final evidence summary](.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md#final-evidence-summary-and-operating-decision).

@@ -6,7 +6,7 @@ Task: TASK-0005
 Status: completed-unmerged
 Owner: Codex
 Dependencies: TASK-0002 integrated
-Plan revision: 28
+Plan revision: 30
 Current milestone: none
 ```
 
@@ -49,6 +49,7 @@ Kalibr as a dependency.
 | M15 | Bounded DS local-mapper keyframe admission | `completed` | 2 | M14 | Admit already-qualified DS keyframes while busy only below a fixed queue limit |
 | M16 | DS global-candidate matcher diagnostic | `completed` | 2 | M12, M14, M15 | Distinguish local-window loss from descriptor discrimination using geometry-labelled global candidates |
 | M17 | DS patch-normalization and alternate-descriptor diagnostic | `completed` | 2 | M16 | Vendor `f427b77`; normalized ORB improves Hamming distance but yields no geometry-valid match; BRISK is weaker |
+| M18 | README DS monocular operational guide | `completed` | 2 | M6, M17 | README/how-to now identify the M7 profile, limitations, and final evidence reference |
 | M10 | DS peripheral visibility compatibility and telemetry | `completed` | 2 | M8 | Vendor `f068cac`; focused tests, package build, and replay recorded 2026-08-12 |
 | M11 | DS radial tracking-quality telemetry | `completed` | 2 | M10 | Vendor `44c2581`, `f7a03ed`; final replay recorded 2026-08-12 |
 | M8 | FAST fallback coverage experiment | `completed` | 1 | M7 | Vendor commit `30edd3b`; replay did not improve 2026-08-12 |
@@ -720,3 +721,24 @@ There is no demonstrated hyperparameter-only remedy. Increased keypoint count, f
 **Known limits.** No merge, tag, archive, or push occurred. The task remains unmerged because integration approval and post-merge validation were not requested. This closeout does not replace a formal trajectory-accuracy, calibration-target, memory, or long-duration stability evaluation.
 
 | 2026-08-12 | M6 | Completed final decision record and handoff documentation | User requested literal experiment summary, documented operating profile, and task closeout without integration | completed |
+
+
+## M18 — README DS monocular operational guide
+
+State: `completed`
+Revision: 2
+Depends on: M6, M17
+
+**Goal.** Publish the most reliable evidence-backed raw DS fisheye-monocular configuration in the package README, with an executable run command, boundaries of validity, likely failures, and a durable reference to the experiment record.
+
+### Closeout
+
+**What and why.** Added a README guide for raw Double Sphere fisheye monocular operation and updated the detailed M4 runbook stale limit statement. The prior runbook said only settings construction was proven, which conflicted with the later M7--M17 evidence.
+
+**How and where.** `README.md` now presents the M7 raw-FAST ORB profile (`2000`, `2.0`, `8`, `20`, `10`), disabled experimental switches, the `mono` invocation, 1x replay guidance, limitations, and a relative link to the final evidence summary. `how-to-use-monocular-double-sphere.md` retains calibration/topic details and links to the README/evidence record. Neither file changes calibration values; users must supply per-camera DS intrinsics and matching dimensions.
+
+**Evidence.** Documentation is derived from M7 controlled 772-frame 1x replay (340 to 296 local-map failures; 11 to 4 resets), and M8--M17 experiment results. `git diff --check` passed; Markdown links/anchors were inspected locally. No runtime source or configuration file changed.
+
+**Known limits.** This is the best measured profile only for the calibrated cam0 sequence. It does not establish stable tracking, trajectory accuracy, or portability to another camera. The user-local modified `config/monocular/double_sphere_cam0.yaml` remains uncommitted and is deliberately excluded.
+
+| 2026-08-17 | M18 | Completed README DS monocular operational guide | User requested reliable configuration, usage, evidence-linked limitations, and likely failures | completed |
