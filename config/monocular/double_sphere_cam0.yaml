@@ -19,7 +19,7 @@ Camera.RGB: 1
 
 # TASK-0005 M7-selected profile, measured on 772 raw cam0 frames at 1x replay.
 ORBextractor.nFeatures: 2000
-ORBextractor.scaleFactor: 1.1
+ORBextractor.scaleFactor: 1.5
 ORBextractor.nLevels: 8
 ORBextractor.iniThFAST: 15
 ORBextractor.minThFAST: 20
