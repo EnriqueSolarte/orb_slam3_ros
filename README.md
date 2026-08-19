@@ -23,7 +23,7 @@ Create a ROS 2 workspace, clone recursively, and build the development image:
 
 ```bash
 mkdir -p ~/orbslam3_ros_ws/src
-git clone --recurse-submodules https://github.com/EnriqueSolarte/orb_slam3_ros.git \
+git clone --recurse-submodules https://gitlab.com/itrirobotics/software/perception/orb-slam3-ros \
   ~/orbslam3_ros_ws/src/orb_slam3_ros
 cd ~/orbslam3_ros_ws/src/orb_slam3_ros
 ./docker/docker_build.sh
@@ -131,14 +131,39 @@ The evidence and decisions behind this profile are recorded in the permanent
 [TASK-0005 final evidence summary](.agent-workspace/plans/TASK-0005-double-sphere-monocular-slam.md#final-evidence-summary-and-operating-decision),
 including M7 tuning, M8--M17 experiments, measurements, and deferred follow-up.
 
-### Generate Double Sphere stereo settings from Kalibr
+### Parse a Kalibr camchain and generate Double Sphere stereo settings
 
 This converter is delivered by TASK-0002.
 
-The package includes a converter for a calibrated pair of Kalibr Double Sphere
-(`camera_model: ds`, `distortion_model: none`) cameras. It writes an
-ORB-SLAM3 `File.version: "1.0"` stereo settings YAML without rectifying the
-images.
+The package includes a converter for a Kalibr *camchain* YAML containing a
+calibrated pair of Double Sphere cameras (`camera_model: ds`,
+`distortion_model: none`). It reads the named `cam0`, `cam1`, ... entries and
+writes an ORB-SLAM3 `File.version: "1.0"` stereo settings YAML without
+rectifying the images.
+
+For each selected camera, the converter requires these Kalibr fields:
+
+```yaml
+cam0:
+  camera_model: ds
+  distortion_model: none
+  intrinsics: [xi, alpha, fx, fy, cx, cy]
+  resolution: [width, height]
+
+cam1:
+  T_cn_cnm1:  # 4x4 rigid transform from the preceding Kalibr camera
+    - [ ... ]
+  camera_model: ds
+  distortion_model: none
+  intrinsics: [xi, alpha, fx, fy, cx, cy]
+  resolution: [width, height]
+```
+
+The camera entries must be consecutively named from `cam0`; the selected
+cameras must be distinct and have the same resolution. `intrinsics` maps
+directly to `Camera1`/`Camera2` as `xi`, `alpha`, `fx`, `fy`, `cx`, and `cy`.
+The converter follows and composes `T_cn_cnm1` entries through the chain, so
+non-adjacent pairs such as `cam0` and `cam2` are supported.
 
 Run it from the package root:
 
@@ -151,11 +176,10 @@ python3 tools/kalibr_to_orbslam_ds.py \
 ```
 
 `--left-camera` and `--right-camera` select an ordered stereo pair from the
-Kalibr camchain. The converter preserves each camera's DS intrinsics
-`[xi, alpha, fx, fy, cx, cy]` and composes Kalibr's camera-chain transforms
-to write `Stereo.T_c1_c2`, which maps the selected right-camera frame into the
-selected left-camera frame. The selected cameras must both be DS/`none` and
-share an image resolution.
+Kalibr camchain. The generated `Stereo.T_c1_c2` maps coordinates from the
+selected right-camera frame into the selected left-camera frame. Keep that
+ordering aligned with the `left_image_topic` and `right_image_topic` used at
+runtime; swapping either side requires regenerating the YAML.
 
 For the supplied multi-camera example, the committed output was produced with:
 
